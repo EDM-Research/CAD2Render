@@ -1,0 +1,87 @@
+// Orange peel paint defect: low frequency zones (where) x high frequency height noise (the peel bumps).
+// The zones are written to the defect map (annotation), the bumps to the normal map, optionally less smoothness.
+#pragma kernel CSMain
+#pragma multi_compile __ changeNormalMap
+#pragma multi_compile __ changeMaskMap
+
+RWTexture2D<float4> DefectMapInOut;
+
+#if changeNormalMap
+    RWTexture2D<float4> NormalMapInOut;
+#endif
+#if changeMaskMap
+    RWTexture2D<float4> MaskMapInOut;
+    float smoothnessReduction;
+#endif
+
+uint zoneOctaves;
+uint peelOctaves;
+float zoneZoom;      // zone features per texel
+float peelZoom;      // peel bumps per texel
+float zoneCutoff;
+float zoneSoftness;
+float peelStrength;
+float basePeelStrength; // fraction of peelStrength applied everywhere, the zones add the rest
+float defectCutoff;
+float defectTypeAlpha; // alpha of a defect pixel: defect type id / 255 (bit 7 = 0 means defect)
+
+#include "RandomGPU.hlsl"
+#include "UnityConvertFunctions.hlsl"
+
+// FractalBrownianMotion advances the seed it gets, so every lookup starts from the same seed:
+// that keeps the noise continuous between neighbouring pixels.
+float zoneNoise(float2 co, int2 resolution)
+{
+    uint seed = randSeed;
+    return FractalBrownianMotion(zoneOctaves, zoneZoom, 1, seed, co, resolution);
+}
+
+float peelHeight(float2 co, int2 resolution)
+{
+    uint seed = wang_hash(randSeed ^ 0x5bd1e995u); // independent of the zone noise
+    return FractalBrownianMotion(peelOctaves, peelZoom, 1, seed, co, resolution);
+}
+
+[numthreads(8, 8, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    int2 resolution;
+    DefectMapInOut.GetDimensions(resolution.x, resolution.y);
+    if (id.x >= (uint) resolution.x || id.y >= (uint) resolution.y)
+        return;
+
+    // peel intensity 0-1: zone noise above the cutoff, with a soft border
+    float zone = zoneNoise(id.xy, resolution);
+    float intensity = smoothstep(zoneCutoff, zoneCutoff + zoneSoftness, zone);
+    // real paint has some peel everywhere, the zones are where it is stronger
+    float peelAmount = lerp(basePeelStrength, 1.0, intensity);
+    if (peelAmount <= 0)
+        return;
+
+    // 1 = no defect; 0 = defect (only the zones, not the base peel)
+    if (intensity > 0 && intensity >= defectCutoff)
+    {
+        float4 defectMapValue = DefectMapInOut[id.xy];
+        defectMapValue.a = defectTypeAlpha;
+        DefectMapInOut[id.xy] = defectMapValue;
+    }
+
+    #if changeNormalMap
+        // height gradient by central differences, scaled by the bump size in texels so the
+        // strength does not depend on the texture resolution
+        float bumpSize = 1.0 / max(peelZoom, 1e-6);
+        float dx = peelHeight(id.xy + float2(1, 0), resolution) - peelHeight(id.xy - float2(1, 0), resolution);
+        float dy = peelHeight(id.xy + float2(0, 1), resolution) - peelHeight(id.xy - float2(0, 1), resolution);
+        float2 slope = float2(dx, dy) * 0.5 * bumpSize;
+
+        float3 oldNormal = unpackNormal(NormalMapInOut[id.xy]);
+        float3 tilt = float3(-slope * peelStrength * peelAmount, 0);
+        NormalMapInOut[id.xy] = packNormal(normalize(oldNormal + tilt));
+    #endif
+
+    #if changeMaskMap
+        float4 mask = MaskMapInOut[id.xy];
+        mask.a *= 1 - intensity * smoothnessReduction; // smoothness
+        MaskMapInOut[id.xy] = saturate(mask);
+    #endif
+}
