@@ -33,20 +33,20 @@ public class LidarScanExporter : ExportDatasetInterface
         // Scan in this frame: the colour cameras have built up their samples now, and the scene gets
         // randomized again next frame. The pass reads the result back right after the scan and calls
         // writePointCloud when the data has arrived.
-        LidarRenderer.requestScan(fileID);
+        LidarRenderer.requestScan(fileID, getFullPath());
         yield break;
     }
 
     // Called by the LiDAR pass a few frames after the export scan, with the read-back scan data
-    void writePointCloud(int fileId, Matrix4x4 cameraToWorld, Color32[] colors, Color[] positions)
+    void writePointCloud(int fileId, string folder, Matrix4x4 cameraToWorld, Color32[] colors, Color[] positions)
     {
         if (exportSettings.binary)
-            PLYExportBinary(fileId, cameraToWorld, colors, positions);
+            PLYExportBinary(fileId, folder, cameraToWorld, colors, positions);
         else
-            PLYExportASCII(fileId, cameraToWorld, colors, positions);
+            PLYExportASCII(fileId, folder, cameraToWorld, colors, positions);
     }
 
-    void PLYExportBinary(int fileId, Matrix4x4 cameraToWorld, Color32[] localColorData, Color[] localVertexData)
+    void PLYExportBinary(int fileId, string folder, Matrix4x4 cameraToWorld, Color32[] localColorData, Color[] localVertexData)
     {
         int vertexStride = 3 * sizeof(float) + 3 * sizeof(byte);
         byte[] vertexBuffer = new byte[localVertexData.Length * vertexStride];
@@ -71,7 +71,7 @@ public class LidarScanExporter : ExportDatasetInterface
             vertexBuffer[offset + 14] = (byte)(c.b );
         });
 
-        string filePath = getFullPath() + "pointCloud_" + fileId + ".ply";
+        string filePath = folder + "pointCloud_" + fileId + ".ply";
 
         using (var fs = new FileStream(filePath, FileMode.Create))
         using (var writer = new BinaryWriter(fs))
@@ -98,14 +98,14 @@ public class LidarScanExporter : ExportDatasetInterface
         }
     }
 
-    void PLYExportASCII(int fileId, Matrix4x4 cameraToWorld, Color32[] localColorData, Color[] localVertexData)
+    void PLYExportASCII(int fileId, string folder, Matrix4x4 cameraToWorld, Color32[] localColorData, Color[] localVertexData)
     {
         int count = 0;
         for(int i = 0; i < localVertexData.Length ; ++i)
             if (localVertexData[i].a != 0) // skip rays that missed
                 count++;
 
-        string filePath = getFullPath() + "pointCloud_" + fileId + ".ply";
+        string filePath = folder + "pointCloud_" + fileId + ".ply";
         using (var writer = new StreamWriter(filePath))
         {
             // Write PLY header

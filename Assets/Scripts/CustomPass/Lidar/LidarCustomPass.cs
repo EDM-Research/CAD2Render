@@ -24,11 +24,12 @@ namespace UnityEngine.Rendering.HighDefinition
 
         public bool renderNow = false;
         private int pendingScanFileId = 0;
+        private string pendingScanFolder = "";
 
         // Called (on the main thread, a few frames after the export scan) with the scan result:
-        // file id, camera pose (camera coordinates: OpenCV axes, mm -> Unity world), colour per ray (sRGB bytes),
+        // file id, output folder (at the moment of the request), camera pose (camera coordinates: OpenCV axes, mm -> Unity world), colour per ray (sRGB bytes),
         // and position per ray (xyz in the export frame, w = 1 for a hit, 0 for a miss).
-        public event System.Action<int, Matrix4x4, Color32[], Color[]> ScanCompleted;
+        public event System.Action<int, string, Matrix4x4, Color32[], Color[]> ScanCompleted;
 
         public Camera bakingCamera = null;
         public RenderTexture LidarCameraPositionTexture { get; private set; }
@@ -303,16 +304,18 @@ namespace UnityEngine.Rendering.HighDefinition
             return toMm * flipY * cameraPose.inverse;
         }
 
-        // Call at render end: scan during this frame's render. The result arrives later through ScanCompleted.
-        public void requestScan(int fileId)
+        // Call at render end: scan during this frame's render. The result arrives later through ScanCompleted, with the folder
+        // of the request: the exporter can be in the next scene folder by then.
+        public void requestScan(int fileId, string folder)
         {
             pendingScanFileId = fileId;
+            pendingScanFolder = folder;
             renderNow = true;
         }
 
         // Queue the readback of the export scan on the same command list, right after the scan,
         // so no later (preview) scan can overwrite the textures before they are copied.
-        private void queueScanReadback(CommandBuffer cmd, int fileId, Matrix4x4 cameraToWorld)
+        private void queueScanReadback(CommandBuffer cmd, int fileId, string folder, Matrix4x4 cameraToWorld)
         {
             Color32[] colors = null;
             Color[] positions = null;
@@ -321,7 +324,7 @@ namespace UnityEngine.Rendering.HighDefinition
             void tryComplete()
             {
                 if (!failed && colors != null && positions != null)
-                    ScanCompleted?.Invoke(fileId, cameraToWorld, colors, positions);
+                    ScanCompleted?.Invoke(fileId, folder, cameraToWorld, colors, positions);
             }
 
             // GetData is only valid inside the callback, so copy it to managed arrays right away
@@ -455,7 +458,7 @@ namespace UnityEngine.Rendering.HighDefinition
             updateDistancePreview(ctx.cmd, exportMatrix.MultiplyPoint3x4(bakingCamera.transform.position));
 
             if (exportScan)
-                queueScanReadback(ctx.cmd, pendingScanFileId, worldToCamera.inverse);
+                queueScanReadback(ctx.cmd, pendingScanFileId, pendingScanFolder, worldToCamera.inverse);
         }
 
         /// <inheritdoc />
