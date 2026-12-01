@@ -78,7 +78,7 @@ public class MaterialTextures
             textureDisabled.Remove(type);
 
         RenderTexture newTexture = textures[type];
-        setTexture(baseTexture, backupColor, ref newTexture, type != MapTypes.colorMap);
+        setTexture(baseTexture, backupColor, ref newTexture);
         textures[type] = newTexture;
         return newTexture;
     }
@@ -203,7 +203,7 @@ public class MaterialTextures
         rend.SetPropertyBlock(newProperties, materialIndex);
     }
 
-    private void setTexture(Texture source, Color backupColor, ref RenderTexture destination, bool liniearColorSpace = true)
+    private void setTexture(Texture source, Color backupColor, ref RenderTexture destination)
     {
         if (destination == null)
         {
@@ -212,12 +212,9 @@ public class MaterialTextures
             if (resolution.y == 0)
                 _resolution.y = (source != null ? source.height : 2048);
 
-            if (liniearColorSpace)
-                destination = new RenderTexture(resolution.x, resolution.y, 0, UnityEngine.Experimental.Rendering.DefaultFormat.LDR);
-            else
-            {
-                destination = new RenderTexture(resolution.x, resolution.y, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
-            }
+            // linear for every map: compute shaders read and write the stored bytes, in a sRGB texture those are not the values
+            // that are sampled (0.5 is stored as 0.737)
+            destination = new RenderTexture(resolution.x, resolution.y, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
             destination.enableRandomWrite = true;
             destination.wrapMode = TextureWrapMode.Mirror;
             destination.autoGenerateMips = true;
