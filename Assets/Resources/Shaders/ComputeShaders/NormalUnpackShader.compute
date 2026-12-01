@@ -1,5 +1,4 @@
 // Each #kernel tells which function to compile; you can have many kernels
-#pragma kernel reorder
 #pragma kernel unpack
 
 // Create a RenderTexture with enableRandomWrite flag and set it
@@ -9,12 +8,6 @@ Texture2D<float4> NormalMapIn;
 
 
 #include "UnityConvertFunctions.hlsl"
-
-[numthreads(8,8,1)]
-void reorder(uint3 id : SV_DispatchThreadID)
-{
-    NormalMapOut[id.xy] = float4(NormalMapIn[id.xy].gbr, 1);
-}
 
 [numthreads(8, 8, 1)]
 void unpack(uint3 id : SV_DispatchThreadID)

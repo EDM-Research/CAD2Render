@@ -67,6 +67,11 @@ namespace Assets.Scripts.io.MISC
             
             if (packedNormalOpenGl == null || normalMap.width!= packedNormalOpenGl.width || normalMap.height != packedNormalOpenGl.height)
             {
+                if (packedNormalOpenGl != null)
+                {
+                    packedNormalOpenGl.Release();
+                    packedNormalUnity.Release();
+                }
                 packedNormalOpenGl = new RenderTexture(normalMap.width, normalMap.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
                 packedNormalOpenGl.enableRandomWrite = true;
                 packedNormalOpenGl.wrapMode = TextureWrapMode.Mirror;
@@ -76,18 +81,14 @@ namespace Assets.Scripts.io.MISC
                 packedNormalUnity.enableRandomWrite = true;
                 packedNormalUnity.wrapMode = TextureWrapMode.Mirror;
                 packedNormalUnity.Create();
-                Graphics.Blit(normalMap, packedNormalUnity);
             }
+            Graphics.Blit(normalMap, packedNormalUnity);
 
-            int kernelHandle;
-            if (normalMap.GetType() == typeof(RenderTexture))
-                kernelHandle = normalUnpackShader.FindKernel("unpack");
-            else
-                kernelHandle = normalUnpackShader.FindKernel("reorder");
+            int kernelHandle = normalUnpackShader.FindKernel("unpack");
 
             normalUnpackShader.SetTexture(kernelHandle, "NormalMapIn", packedNormalUnity);
             normalUnpackShader.SetTexture(kernelHandle, "NormalMapOut", packedNormalOpenGl);
-            normalUnpackShader.Dispatch(kernelHandle, packedNormalUnity.width / 8, packedNormalUnity.height / 8, 1);
+            normalUnpackShader.Dispatch(kernelHandle, (packedNormalUnity.width + 7) / 8, (packedNormalUnity.height + 7) / 8, 1);
 
             return packedNormalOpenGl;
         }
