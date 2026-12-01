@@ -230,7 +230,8 @@ namespace Assets.Scripts.io.FM
                 var depthDistance = GeometryUtils.convertMmToUnity(depthValues.GetPixel((int)screenPos.x, (int)screenPos.y).r * depthRange);
                 float delta = GeometryUtils.convertMmToUnity(0.5f);//use 0.5mm of error margin on visibility check with the depth test
                 // screenPos.z is the distance along the view direction, like the depth texture
-                saveModel.occluded = screenPos.z - depthDistance > delta || screenPos.z < 0;
+                // depth 0: nothing is drawn there, so nothing is in front of it
+                saveModel.occluded = (depthDistance > 0 && screenPos.z - depthDistance > delta) || screenPos.z < 0;
             }
             else
                 saveModel.occluded = true;

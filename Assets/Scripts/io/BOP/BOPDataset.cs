@@ -63,7 +63,7 @@ namespace Assets.Scripts.io.BOP
                 vec["x"] = screen_co.x;
                 vec["y"] = screen_co.y;
                 n["screen_co"] = vec;
-                n["isVisible"] = isVisible.ToString();
+                n["isVisible"] = isVisible;
                 return n;
             }
         }

@@ -25,6 +25,8 @@ namespace Assets.Scripts.io.BOP
         [Tooltip("Write each object model once as bop/models/obj_XXXXXX.ply (mm, BOP model frame). Requires Export Object Data.")]
         public bool exportModels = false;
         public bool exportKeypoints = false;//
+        [Tooltip("A keypoint is visible when it is at most this far (mm) behind the visible surface. Too small: keypoints on sloped surfaces count as hidden.")]
+        public float keypointDepthMargin = 1.0f;
         public bool exportDepth = true;//
 
         [Tooltip("Format of depth map export")]

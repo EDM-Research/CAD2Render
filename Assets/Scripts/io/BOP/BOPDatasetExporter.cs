@@ -471,7 +471,7 @@ namespace Assets.Scripts.io.BOP
         {
             RenderTexture currentActiveRT = RenderTexture.active;
             RenderTexture.active = depthTexture;
-            Texture2D depthText = new Texture2D(depthTexture.width, depthTexture.height);
+            Texture2D depthText = new Texture2D(depthTexture.width, depthTexture.height, TextureFormat.RGBAFloat, false, true); // 8 bit is too coarse
             depthText.ReadPixels(new Rect(0, 0, depthTexture.width, depthTexture.height), 0, 0);
             RenderTexture.active = currentActiveRT;
 
@@ -482,26 +482,26 @@ namespace Assets.Scripts.io.BOP
             for (int i = 0; i < instantiated_models.Count; ++i)
             {
                 List<KeypointObject> instanceKeyPoints = new List<KeypointObject>();
+                Transform model = instantiated_models[i].transform;
+                Matrix4x4 worldToModel = Matrix4x4.TRS(model.position, model.rotation, Vector3.one).inverse;
 
                 foreach (var keypointObject in instantiated_models[i].GetComponentsInChildren<Transform>().Where(child => child.CompareTag("Keypoint")))
                 {
                     KeypointObject keypoint = new KeypointObject();
-                    Matrix4x4 viewMat = GeometryUtils.getModelViewMatrix(keypointObject, camera);
-                    Vector3 translation = new Vector3(viewMat[0, 3], viewMat[1, 3], viewMat[2, 3]);
-                    //keypoint.cam_R_m2c = new Matrix3x3Object();
-                    //keypoint.cam_R_m2c.mat = viewMat;
-                    //keypoint.cam_t_m2c = new VectorObject();
-                    //keypoint.cam_t_m2c.vector = GeometryUtils.convertUnityToMm(translation);
+                    // position in the BOP model frame of the exported model and poses (see exportModel): mm, x mirrored
+                    Vector3 modelPosition = worldToModel.MultiplyPoint3x4(keypointObject.position);
+                    modelPosition.x = -modelPosition.x;
                     keypoint.loc_t_l2m = new VectorObject();
-                    keypoint.loc_t_l2m.vector = keypointObject.localPosition;
+                    keypoint.loc_t_l2m.vector = GeometryUtils.convertUnityToMm(modelPosition);
                     var screenCo = camera.WorldToScreenPoint(keypointObject.position);
                     keypoint.screen_co = new Vector2Int((int)Math.Round(screenCo.x), (int)Math.Round(camera.pixelHeight - screenCo.y));
-                    if (keypoint.screen_co.x >= 0 && keypoint.screen_co.x < depthText.width
-                        && keypoint.screen_co.y >= 0 && keypoint.screen_co.y < depthText.height)
+                    // screenCo counts y from the bottom, like the pixels of depthText; z is the distance along the view direction, like the depth
+                    if (screenCo.z > 0 && screenCo.x >= 0 && screenCo.x < depthText.width
+                     && screenCo.y >= 0 && screenCo.y < depthText.height)
                     {
-                        var depthDistance = GeometryUtils.convertMmToUnity(depthText.GetPixel(keypoint.screen_co.x, keypoint.screen_co.y).linear.r * depthRange);
-                        float delta = GeometryUtils.convertMmToUnity(0.5f);//use 0.5mm of error margin on visibility check with the depth test
-                        keypoint.isVisible = depthDistance - Vector3.Distance(keypointObject.position, camera.transform.position) > -delta && translation.z > 0;
+                        float depth = GeometryUtils.convertMmToUnity(depthText.GetPixel((int)screenCo.x, (int)screenCo.y).r * depthRange);
+                        // depth 0: nothing is drawn there, so nothing is in front of the keypoint
+                        keypoint.isVisible = depth <= 0 || screenCo.z - depth < GeometryUtils.convertMmToUnity(dataset.keypointDepthMargin);
                     }
                     else
                         keypoint.isVisible = false;
@@ -510,6 +510,8 @@ namespace Assets.Scripts.io.BOP
                 SceneKeyPoints.Add(instanceKeyPoints);
 
             }
+
+            UnityEngine.Object.Destroy(depthText);
 
             obj.keypoints_gt[fileID.ToString()] = SceneKeyPoints;
             string text = obj.Serialize().ToString();
