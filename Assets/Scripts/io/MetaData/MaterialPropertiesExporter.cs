@@ -119,7 +119,7 @@ namespace Assets.Scripts.io.MISC
             imageSaverMaterials.Save(textures.get(MaterialTextures.MapTypes.defectMap), pathPrefix + "defectMask", ImageSaver.Extension.png, true);
             imageSaverMaterials.Save(textures.get(MaterialTextures.MapTypes.layerMask), pathPrefix + "layerMask", ImageSaver.Extension.png, true);
             materialparameters["_LayerMaskMap_ST"] = textures.GetCurrentLinkedVector("_LayerMaskMap_ST");
-            appendToJSON(pathPrefix + "materialProperties.json", materialparameters.ToString(), true);
+            System.IO.File.WriteAllText(pathPrefix + "materialProperties.json", materialparameters.ToString());
 
 
         }
@@ -139,6 +139,22 @@ namespace Assets.Scripts.io.MISC
             ensureDir(getFullPath() + "normal/");
             ensureDir(getFullPath() + "defectMask/");
             ensureDir(getFullPath() + "maskMap/");
+        }
+
+        // start of a recording: the maps of Lit materials, and the folders <file id>_<material> of LayeredLit materials
+        public override IEnumerable<string> existingFiles(int fileID)
+        {
+            foreach (string folder in new[] { "albedo/", "normal/", "defectMask/", "maskMap/" })
+                foreach (string file in numberedFiles(folder, fileID))
+                    yield return file;
+
+            foreach (string folder in System.IO.Directory.GetDirectories(getFullPath()))
+            {
+                var id = System.Text.RegularExpressions.Regex.Match(System.IO.Path.GetFileName(folder), @"^(\d{6,})_\d{6}$");
+                if (id.Success && int.Parse(id.Groups[1].Value) >= fileID)
+                    foreach (string file in System.IO.Directory.GetFiles(folder, "*", System.IO.SearchOption.AllDirectories))
+                        yield return file;
+            }
         }
 
         public static bool HasParentWithTag(GameObject gameObject, string tag)

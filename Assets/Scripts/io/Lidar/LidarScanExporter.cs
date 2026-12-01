@@ -161,6 +161,12 @@ public class LidarScanExporter : ExportDatasetInterface
         ensureDir(getFullPath());
     }
 
+    // start of a recording
+    public override IEnumerable<string> existingFiles(int fileID)
+    {
+        return numberedFiles("", fileID);
+    }
+
     // MainExporter switches the main camera on and off in Update (off during the physics frames while recording).
     // The colour cameras follow it, so they run every frame while not recording (live preview) and restart
     // their path tracing together with the main camera while recording.

@@ -110,10 +110,10 @@ public class MainExporter : MonoBehaviour
         if (sceneIterator != null && sceneIterator.enabled)
         {
             numberOfImages = -1; // the scene iterator decides when the dataset ends
-            sceneIterator.NewSceneLoaded += () => { fileCounter = 0; };
+            sceneIterator.NewSceneLoaded += () => { fileCounter = 0; datasetPrepared = false; };
             foreach (var exporter in exporters)
                 sceneIterator.NewSceneLoaded += exporter.incrementSceneId;
-            sceneIterator.LastSceneEnded += () => { capturing = false; };
+            sceneIterator.LastSceneEnded += () => { capturing = false; confirmDelete = true; };
             sceneIterator.LastSceneEnded += () => { endOfDatasetGeneration.Invoke(); };
 
             randomizer.setSceneIterator(sceneIterator);
@@ -151,6 +151,33 @@ public class MainExporter : MonoBehaviour
 
     // filter for runActivePhases
     private static readonly MainRandomizerData.RandomizerTypes[] defectPhase = { MainRandomizerData.RandomizerTypes.MaterialDefect };
+
+    private bool datasetPrepared = false; // clear / resume of the exporters is done for the current scene folder
+    private bool confirmDelete = true;    // ask before files of an earlier run are deleted (once per recording)
+
+    // Before the first image of a scene folder is recorded: remove the data of an earlier run, completely for a new dataset
+    // (image 0), from this image on for a dataset that is resumed. False when the user does not want that.
+    private bool prepareDataset()
+    {
+        var activeExporters = exporters.Where(exporter => exporter.enabled).ToList();
+        int count = activeExporters.SelectMany(exporter => exporter.existingFiles(fileCounter)).Distinct().Count();
+        if (count > 0 && confirmDelete)
+        {
+            string images = fileCounter > 0 ? $"image {fileCounter} and later (resume)" : "all images (new dataset)";
+            if (!UnityEditor.EditorUtility.DisplayDialog("Existing dataset",
+                $"The output folder already has data:\n{dataset.outputPath}\n\n{count} files will be deleted: {images}. " +
+                "Data in the next scene folders of this recording is deleted as well.", "Delete and record", "Cancel"))
+                return false;
+            confirmDelete = false;
+        }
+
+        foreach (ExportDatasetInterface exporter in activeExporters)
+            if (fileCounter > 0)
+                exporter.resume(fileCounter);
+            else
+                exporter.clear();
+        return true;
+    }
 
     // Run the phases that are active for image fileCounter (getActivePhases, the intervals only with separate updates), in phaseOrder.
     // skipFilter true: the phases in filter are skipped (no filter: all active phases). false: only the phases in filter run.
@@ -270,6 +297,14 @@ public class MainExporter : MonoBehaviour
 
             if (currentFrame == startRandomizationFrame)
             {
+                if (!datasetPrepared && !prepareDataset())
+                {
+                    capturing = false;
+                    endOfDatasetGeneration?.Invoke(); // updates the record button
+                    return;
+                }
+                datasetPrepared = true;
+
                 randomizer.beginUpdate();
                 runActivePhases(defectPhase, skipFilter: true);
 

@@ -71,6 +71,69 @@ namespace Assets.Scripts.io.BOP
             ensureDir(getFullPath()+ "depth/");
         }
 
+        // ---- start of a recording (file names and json keys start at 1: fileID + 1)
+        protected virtual IEnumerable<string> imageFolders()
+        {
+            return new[] { "rgb/", "rgb_without_defects/", "mask/", "mask_visib/", "mask_defect/", "mask_defect_visib/", "depth/" };
+        }
+        // files with one entry per image
+        private static readonly string[] imageJSONs = { "scene_camera.json", "scene_gt.json", "keyPoints_gt.json", "scene_defect_visibility.json" };
+
+        public override IEnumerable<string> existingFiles(int fileID)
+        {
+            return imageFolders().SelectMany(folder => numberedFiles(folder, fileID + 1));
+        }
+
+        public override void clear()
+        {
+            base.clear();
+            foreach (string json in imageJSONs.Concat(new[] { "model_id.json", "defect_types.json" }))
+                File.Delete(getFullPath() + json);
+            modelIdsWrittenPerFolder.Remove(getFullPath());
+        }
+
+        public override void resume(int fileID)
+        {
+            base.resume(fileID);
+            foreach (string json in imageJSONs)
+                trimJSON(getFullPath() + json, fileID + 1);
+            restoreModelIds();
+            restoreDefectTypes();
+        }
+
+        // continue with the model ids of the earlier run
+        private void restoreModelIds()
+        {
+            if (!File.Exists(getFullPath() + "model_id.json"))
+                return;
+            obj_name_to_id.Clear();
+            var written = new HashSet<string>();
+            foreach (var entry in JSON.Parse(File.ReadAllText(getFullPath() + "model_id.json")))
+            {
+                int id = Int32.Parse(entry.Key);
+                obj_name_to_id[entry.Value.Value] = new idExportPair { id = id, exported = File.Exists(getModelFile(id)) };
+                written.Add(entry.Value.Value);
+            }
+            modelIdsWrittenPerFolder[getFullPath()] = written;
+        }
+
+        // continue with the defect type ids of the earlier run. They were already registered when the scene started, the
+        // defects get their restored id with the randomization of the first image.
+        private void restoreDefectTypes()
+        {
+            if (!File.Exists(getFullPath() + "defect_types.json"))
+                return;
+            FalseColor.ClearDefectTypes();
+            foreach (var entry in JSON.Parse(File.ReadAllText(getFullPath() + "defect_types.json")))
+                FalseColor.RegisterDefectType(entry.Value.Value, Int32.Parse(entry.Key));
+        }
+
+        // bop/train_PBR/<scene>/ -> bop/models/
+        private string getModelFile(int id)
+        {
+            return Path.GetFullPath(getFullPath() + "../../models/") + String.Format("obj_{0:000000}.ply", id);
+        }
+
         public override void onRenderStart(Camera camera, int fileID)
         {
             var exportObjects = GameObject.FindGameObjectsWithTag("ExportInstanceInfo");
@@ -165,7 +228,12 @@ namespace Assets.Scripts.io.BOP
                 if (Regex.Match(model.name, @"obj_\d\d\d\d\d\d").Success && model.name.Length == 10)
                     obj_name_to_id[model.name] = new idExportPair { id = Int32.Parse(model.name.Substring(4)), exported = false };
                 else
-                    obj_name_to_id[model.name] = new idExportPair { id = obj_name_to_id.Count + 1, exported = false };
+                {
+                    int id = 1;
+                    while (obj_name_to_id.Values.Any(pair => pair.id == id))
+                        ++id;
+                    obj_name_to_id[model.name] = new idExportPair { id = id, exported = false };
+                }
             }
             return obj_name_to_id[model.name];
         }
@@ -280,7 +348,7 @@ namespace Assets.Scripts.io.BOP
             {
                 var json = new JSONObject();
                 json[fileID.ToString()] = imageScores;
-                appendToJSON(getFullPath() + "scene_defect_visibility.json", json.ToString(), fileID == 1);
+                appendToJSON(getFullPath() + "scene_defect_visibility.json", json.ToString());
             }
             return true;
         }
@@ -396,7 +464,7 @@ namespace Assets.Scripts.io.BOP
 
             scene_camera_obj.camera_gt[fileID.ToString()] = camera_gt;
             string text_scene_camera = scene_camera_obj.Serialize().ToString();
-            appendToJSON(getFullPath()+"scene_camera.json", text_scene_camera, fileID == 1);
+            appendToJSON(getFullPath()+"scene_camera.json", text_scene_camera);
         }
 
         public void exportKeyPoints(List<GameObject> instantiated_models, Camera camera, int fileID)
@@ -445,7 +513,7 @@ namespace Assets.Scripts.io.BOP
 
             obj.keypoints_gt[fileID.ToString()] = SceneKeyPoints;
             string text = obj.Serialize().ToString();
-            appendToJSON(getFullPath()+ "keyPoints_gt.json" , text, fileID == 1);
+            appendToJSON(getFullPath()+ "keyPoints_gt.json" , text);
         }
 
         public void exportObjectData(List<UnityEngine.GameObject> instantiated_models, Camera camera, int fileID)
@@ -486,10 +554,9 @@ namespace Assets.Scripts.io.BOP
                 {
                     if (dataset.exportModels)
                     {
-                        // bop/train_PBR/<scene>/ -> bop/models/
-                        string modelsDir = Path.GetFullPath(getFullPath() + "../../models/");
-                        ensureDir(modelsDir);
-                        exportModel(model, modelsDir + String.Format("obj_{0:000000}.ply", idExportData.id));
+                        string modelFile = getModelFile(idExportData.id);
+                        ensureDir(Path.GetDirectoryName(modelFile));
+                        exportModel(model, modelFile);
                     }
                     idExportData.exported = true;
                     obj_name_to_id[model.name] = idExportData;
@@ -500,7 +567,7 @@ namespace Assets.Scripts.io.BOP
 
             obj.scene_gt[fileID.ToString()] = poses;
             string text = obj.Serialize().ToString();
-            appendToJSON(getFullPath()+ "scene_gt.json", text, fileID == 1);
+            appendToJSON(getFullPath()+ "scene_gt.json", text);
         }
 
         // model names whose id is already in the model_id.json of an output folder. Kept per folder, so every scene
@@ -514,14 +581,14 @@ namespace Assets.Scripts.io.BOP
             if (!modelIdsWrittenPerFolder.TryGetValue(folder, out var written))
                 modelIdsWrittenPerFolder[folder] = written = new HashSet<string>();
             if (written.Add(modelName))
-                exportModelId(modelName, id, written.Count == 1); // the first id in this folder (re)creates the file
+                exportModelId(modelName, id);
         }
 
-        private void exportModelId(string modelName, int id, bool first_element)
+        private void exportModelId(string modelName, int id)
         {
             var n = new JSONObject();
             n[id.ToString()] = modelName;
-            appendToJSON(getFullPath()+ "model_id.json", n.ToString(), first_element);
+            appendToJSON(getFullPath()+ "model_id.json", n.ToString());
         }
 
         /// <summary>

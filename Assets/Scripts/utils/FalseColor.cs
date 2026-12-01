@@ -39,9 +39,25 @@ public class FalseColor : MonoBehaviour
             warnedTooManyDefectTypes = true;
             return UnknownDefectTypeId;
         }
-        id = defectTypeIds.Count + 1; // 0 = unknown type
+        id = 1; // 0 = unknown type
+        while (defectTypeIds.ContainsValue(id))
+            ++id;
         defectTypeIds.Add(defectName, id);
         return id;
+    }
+
+    /// <summary>Registers a defect type with the id it already has (e.g. in a dataset that is resumed).</summary>
+    public static void RegisterDefectType(string defectName, int id)
+    {
+        if (id > UnknownDefectTypeId && id <= MaxDefectTypeId)
+            defectTypeIds[defectName] = id;
+    }
+
+    /// <summary>Forget all defect types. Defects that are already in the scene keep their old id until they are randomized again.</summary>
+    public static void ClearDefectTypes()
+    {
+        defectTypeIds.Clear();
+        warnedTooManyDefectTypes = false;
     }
 
     /// <summary>

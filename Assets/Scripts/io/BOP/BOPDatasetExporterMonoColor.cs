@@ -16,6 +16,11 @@ namespace Assets.Scripts.io.BOP
             ensureDir(getFullPath() + "monoColor/");
         }
 
+        protected override IEnumerable<string> imageFolders()
+        {
+            return base.imageFolders().Concat(new[] { "monoColor/", "monoColor_without_defects/" });
+        }
+
         public override IEnumerator exportFrame(List<GameObject> instantiated_models, Camera camera, int fileID)
         {
             yield return base.exportFrame(instantiated_models, camera, fileID);

@@ -5,6 +5,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Security.Cryptography;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -53,6 +55,7 @@ namespace Assets.Scripts.io.FM
         protected override void setupExportPath()
         {
             datasetPrefixPath = "fm/";
+            ensureDir(getFullPath());
             if (dataset.exportRender)
                 ensureDir(getFullPath() + "images/");
             if (dataset.exportSegmentationMasks)
@@ -60,6 +63,32 @@ namespace Assets.Scripts.io.FM
             if (dataset.exportDepth)
                 ensureDir(getFullPath() + "depth/");
         }
+
+        // ---- start of a recording
+        public override IEnumerable<string> existingFiles(int fileID)
+        {
+            return new[] { "images/", "segmentation/", "depth/" }.SelectMany(folder => numberedFiles(folder, fileID));
+        }
+
+        public override void clear()
+        {
+            base.clear();
+            foreach (string file in new[] { "annotations.txt", "colors.json", "camera.txt" })
+                File.Delete(getFullPath() + file);
+        }
+
+        public override void resume(int fileID)
+        {
+            base.resume(fileID);
+            string annotations = getFullPath() + "annotations.txt"; // one line of json per image
+            if (File.Exists(annotations))
+                File.WriteAllLines(annotations, File.ReadAllLines(annotations).Where(line =>
+                {
+                    Match id = Regex.Match(line, @"^\{""id"":(\d+)");
+                    return !id.Success || int.Parse(id.Groups[1].Value) < fileID;
+                }).ToArray());
+        }
+
         protected override void setupCustomPasses(Camera mainCamera)
         {
             DrawSegmentationObjectsCustomPass segmentationMaskRenderer = (DrawSegmentationObjectsCustomPass)customPassVolume.customPasses.Find(pass => pass.name == "SegmentationPass");
