@@ -439,7 +439,7 @@ MonoBehaviour:
         m_Camera:
           bitDatas:
             data1: 127472481075037
-            data2: 4575659395735552024
+            data2: 4575659398956777496
           lodBias: 1
           lodBiasMode: 0
           lodBiasQualityLevel: 0
