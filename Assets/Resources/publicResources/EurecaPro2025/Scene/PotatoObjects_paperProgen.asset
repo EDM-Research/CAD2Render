@@ -15,7 +15,7 @@ MonoBehaviour:
   modelsPath: publicResources/EurecaPro2025/Prefabs/potato/progen
   importFromBOP: 0
   uniqueObjects: 0
-  numRandomObjects: 12
+  numRandomObjects: 10
   randomModelTranslations: 1
   randomModelRotations: 0
   randomRotationOffset: 0
