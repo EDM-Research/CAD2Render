@@ -309,7 +309,7 @@ public class MainExporter : MonoBehaviour
                 mainCamera.enabled = false;
                 return;//dont start frame counter on 1
             }
-            if(fileCounter == numberOfImages)
+            if (isLastImageDone())
             {
                 capturing = false;
                 endOfDatasetGeneration.Invoke();
@@ -323,6 +323,14 @@ public class MainExporter : MonoBehaviour
             currentFrame = -1;
         }
 
+    }
+
+    // Done at numberOfImages, so a resumed dataset ends at the same number. When it starts after that number it would
+    // never get there: then numberOfImages are made from the start. Never done with a negative numberOfImages.
+    private bool isLastImageDone()
+    {
+        return numberOfImages >= 0
+            && (fileCounter == numberOfImages || fileCounter == dataset.startFileCounter + numberOfImages);
     }
 
     private void setupRenderTextures()

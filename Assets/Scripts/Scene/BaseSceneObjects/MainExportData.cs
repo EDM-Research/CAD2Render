@@ -29,7 +29,8 @@ public class MainExportData : ScriptableObject {
     public int sceneId = 1;
     [Tooltip("Start id of first generated image.")]
     public int startFileCounter = 0;
-    [Tooltip("Number of samples to generate (-1 for indefinite).")]
+    [Tooltip("Number of samples to generate (-1 for indefinite), including the ones before Start File Counter: a resumed dataset ends at this number. " +
+             "When Start File Counter is higher than this number, this many samples are made from there.")]
     public int numberOfImages = -1;
 
     [Header("Render settings")]
