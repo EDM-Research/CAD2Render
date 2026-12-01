@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 479011777}
   - component: {fileID: 479011778}
   - component: {fileID: 479011779}
+  - component: {fileID: 479011780}
   m_Layer: 0
   m_Name: Spawned Objects
   m_TagString: Untagged
@@ -217,6 +218,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 74e2716ccaf927e43b3fcf62e01d4c6b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &479011780
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479011773}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7595eddad58776e47b0b6a2641ddc9ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  dataset: {fileID: 11400000, guid: 737ad4289d0d17e4685e6044d1a514d7, type: 2}
+  clone: 0
 --- !u!1001 &481578966
 PrefabInstance:
   m_ObjectHideFlags: 0
