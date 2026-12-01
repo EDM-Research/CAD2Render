@@ -49,7 +49,15 @@ public class InspectorButtonPropertyDrawer : PropertyDrawer
                 _eventMethodInfo = eventOwnerType.GetMethod(eventName, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
 
             if (_eventMethodInfo != null)
-                _eventMethodInfo.Invoke(prop.serializedObject.targetObject, null);
+            {
+                // the method can change fields of the component: make that undoable and make sure it is saved
+                Object target = prop.serializedObject.targetObject;
+                Undo.RecordObject(target, label.text);
+                _eventMethodInfo.Invoke(target, null);
+                EditorUtility.SetDirty(target);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(target);
+                prop.serializedObject.Update(); // show the new values right away
+            }
             else
                 Debug.LogWarning(string.Format("InspectorButton: Unable to find method {0} in {1}", eventName, eventOwnerType));
         }

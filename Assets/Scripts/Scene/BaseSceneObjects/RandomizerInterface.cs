@@ -129,15 +129,21 @@ public abstract class RandomizerInterface : MonoBehaviour
         buttonList.Add(group);
     }
 
-    public static void CloneDataset<T>(ref T dataset) where T : UnityEngine.Object
+    // Copies the linked dataset, or makes one with the default values when none is linked. Saved next to the scene.
+    public static void CloneDataset<T>(ref T dataset) where T : ScriptableObject
     {
-        var newDataset = Instantiate(dataset);
-        var result = Regex.Match(dataset.name, @"\d+$", RegexOptions.RightToLeft);
-        string baseName = result.Length == 0 ? dataset.name + "_" : dataset.name.Substring(0, dataset.name.Length - result.Value.Length);
+        T newDataset = dataset != null ? Instantiate(dataset) : ScriptableObject.CreateInstance<T>();
+        string name = dataset != null ? dataset.name : typeof(T).Name;
+
+        var result = Regex.Match(name, @"\d+$", RegexOptions.RightToLeft);
+        string baseName = result.Length == 0 ? name + "_" : name.Substring(0, name.Length - result.Value.Length);
         int number = result.Length == 0 ? 1 : Int32.Parse(result.Value) + 1;
 
+        // a scene that was never saved has no path
+        string scenePath = SceneManager.GetActiveScene().path;
+        string folder = (string.IsNullOrEmpty(scenePath) ? "Assets" : Path.GetDirectoryName(scenePath)) + "/";
+
         // first free number: CreateAsset replaces an existing asset without a warning
-        string folder = Path.GetDirectoryName(SceneManager.GetActiveScene().path) + "/";
         while (File.Exists(folder + baseName + number + ".asset"))
             ++number;
 
