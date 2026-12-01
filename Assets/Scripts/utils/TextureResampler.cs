@@ -8,7 +8,7 @@ public class TextureResampler
 {
     private ComputeShader TextureSynthesizer;
     private TextureResamplerData dataset;
-    private bool TdrDelay_registerFixed = false;
+    private static bool TdrDelay_registerFixed = false;
     private static bool TdrDelay_registerWarningSend = false;
     private Texture sampleTexture { get; set; }
 
@@ -55,18 +55,22 @@ public class TextureResampler
         }
     }
 
-    public void ResampleTexture(MaterialTextures textures, Texture sampleTexture, MaterialTextures.MapTypes type, ref RandomNumberGenerator rng)
+    // sampleTexture must be another texture than the one of textures that is written.
+    // Returns false when nothing was resampled (then there are no locations for applyPreviousResample).
+    public bool ResampleTexture(MaterialTextures textures, Texture sampleTexture, MaterialTextures.MapTypes type, ref RandomNumberGenerator rng)
     {
         if (sampleTexture == null || !TdrDelay_registerFixed)
-            return;
+            return false;
 
         generation = 0;
         this.sampleTexture = sampleTexture;
         ShuffleTexturePatches(ref rng, textures, type);
         BlendPatchBorders(ref rng, textures.get(type), textures.getResamplelocations(), dataset.nrResampleGenerations);
+        return true;
     }
 
-    public void applyPreviousResample(MaterialTextures textures, MaterialTextures.MapTypes type)
+    // Resample another map of the material with the locations of the last ResampleTexture, so the maps stay aligned
+    public void applyPreviousResample(MaterialTextures textures, Texture sampleTexture, MaterialTextures.MapTypes type)
     {
         var currentText = textures.ensureExistence(type, new Color(0, 0, 0));
         int kernelHandle = TextureSynthesizer.FindKernel("ApplyResampleLocations");

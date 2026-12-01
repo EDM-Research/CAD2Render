@@ -161,7 +161,8 @@ public class MaterialTextures
         {
             if (resampleLocations != null)
                 resampleLocations.Release();
-            resampleLocations = new RenderTexture(resolution.x, resolution.y, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            // float: 8 bit only holds 256 positions per axis
+            resampleLocations = new RenderTexture(resolution.x, resolution.y, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
             resampleLocations.enableRandomWrite = true;
             resampleLocations.wrapMode = TextureWrapMode.Mirror;
             resampleLocations.Create();

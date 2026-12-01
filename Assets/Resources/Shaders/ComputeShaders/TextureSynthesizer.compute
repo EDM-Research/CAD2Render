@@ -185,8 +185,11 @@ void NeighbourSugestion(uint3 id : SV_DispatchThreadID)
 void ApplyResampleLocations(uint3 id : SV_DispatchThreadID)
 {
     float2 sampleLocation = InputLocation[id.xy].xy;
-    float4 sampleColor = Input.SampleLevel(samplerInput, sampleLocation, 0);
-    Resampled[id.xy] = sampleColor;
+    // the same texel as the first map (a bilinear sample would be half a texel off and blend over the borders)
+    int2 resolutionInput;
+    Input.GetDimensions(resolutionInput.x, resolutionInput.y);
+    int2 texel = clamp(int2(sampleLocation * resolutionInput + 0.01), int2(0, 0), resolutionInput - 1);
+    Resampled[id.xy] = Input[texel];
 }
 
 /***

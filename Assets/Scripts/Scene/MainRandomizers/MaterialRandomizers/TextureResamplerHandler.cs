@@ -22,14 +22,30 @@ public class TextureResamplerHandler : MaterialRandomizerInterface
 
     protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
-        bool first = true;
+        bool located = false; // sample locations made, by the first map that exists
         foreach (MaterialTextures.MapTypes type in dataset.resampleTextures)
         {
-            if (first)
-                texResampler.ResampleTexture(textures, textures.get(type), type, ref rng);
+            Texture source = textures.GetCurrentLinkedTexture(type);
+            if (source == null)
+                continue; // the material has no such map: nothing to resample
+
+            // a map made by an earlier randomizer is the texture that is written: read from a copy
+            RenderTexture copy = null;
+            if (source == textures.get(type))
+            {
+                copy = RenderTexture.GetTemporary(((RenderTexture)source).descriptor);
+                copy.wrapMode = source.wrapMode;
+                Graphics.CopyTexture(source, copy);
+                source = copy;
+            }
+
+            if (located)
+                texResampler.applyPreviousResample(textures, source, type);
             else
-                texResampler.applyPreviousResample(textures, type);
-            first = false;
+                located = texResampler.ResampleTexture(textures, source, type, ref rng);
+
+            if (copy != null)
+                RenderTexture.ReleaseTemporary(copy);
         }
     }
 
