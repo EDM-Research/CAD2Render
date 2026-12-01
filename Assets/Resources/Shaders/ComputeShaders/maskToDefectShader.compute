@@ -6,6 +6,7 @@ Texture2D<float4> defectInTexture;
 SamplerState sampler_defectInTexture;
 
 RWTexture2D<float4> defectMask;
+float defectTypeAlpha; // alpha of a defect pixel: defect type id / 255 (bit 7 = 0 means defect)
 
 [numthreads(8,8,1)]
 void CSMain (uint3 id : SV_DispatchThreadID)
@@ -22,6 +23,7 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     ).r;
     
     float4 falseColor = defectMask[id.xy];
-    falseColor.a -= mask;
+    if (mask > 0.5)
+        falseColor.a = defectTypeAlpha;
     defectMask[id.xy] = falseColor;
 }

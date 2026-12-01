@@ -61,7 +61,7 @@ public class CameraParametersHandler : RandomizerInterface
         mainCamera.sensorSize = sensorSize;
     }
 
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         if (!dataset.importFromSceneIterator)
             return;
@@ -81,8 +81,8 @@ public class CameraParametersHandler : RandomizerInterface
         resetFrameAccumulation();
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 }

@@ -13,11 +13,11 @@ public class UVScaleData: ScriptableObject
     public bool syncScales = true;
 
     [Tooltip("UV Scale of the X direction. (This scale is used when scales are synced)")]
-    [MinMaxRange(0.1f, 20.0f, 1)]
+    [MinMaxRange(0.1f, 50.0f, 1)]
     public Vector2 scaleX = new Vector2(0.5f, 2.0f);
 
     [Tooltip("UV Scale of the Y direction.")]
-    [MinMaxRange(0.1f, 20.0f, 1)]
+    [MinMaxRange(0.1f, 50.0f, 1)]
     public Vector2 scaleY = new Vector2(0.5f, 2.0f);
 
 

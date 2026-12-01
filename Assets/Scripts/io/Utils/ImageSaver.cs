@@ -11,11 +11,17 @@ public class ImageSaver
     private RenderTexture renderTexLin;
 
     private RenderTexture arraySlice;
+    // single channel images (masks, depth) keep their full precision: an 8 bit intermediate would round
+    // the values to multiples of 1/255 (the defect masks store the defect type id as value / 65535)
+    private RenderTexture arraySliceFloat;
+    private RenderTexture renderTexSingle16;
+    private RenderTexture renderTexSingleFloat;
 
     private Texture2D saveTexture;
     private Texture2D saveTextureFloat;
     private Texture2D saveSingleChannelTexture;
     private Texture2D saveSingleChannelTextureFloat;
+    private Texture2D saveSingleChannelTexture8; // 8 bit single channel png (defect masks: 128 + defect type id)
 
     public enum Extension { png, jpg, exr };
 
@@ -28,19 +34,27 @@ public class ImageSaver
 
         arraySlice = new RenderTexture(width, height, 0, RenderTextureFormat.Default, RenderTextureReadWrite.Linear);
         arraySlice.Create();
+        arraySliceFloat = new RenderTexture(width, height, 0, RenderTextureFormat.RFloat, RenderTextureReadWrite.Linear);
+        arraySliceFloat.Create();
+        renderTexSingle16 = new RenderTexture(width, height, 0, RenderTextureFormat.R16, RenderTextureReadWrite.Linear);
+        renderTexSingle16.Create();
+        renderTexSingleFloat = new RenderTexture(width, height, 0, RenderTextureFormat.RFloat, RenderTextureReadWrite.Linear);
+        renderTexSingleFloat.Create();
 
         saveTexture = new Texture2D(width, height, TextureFormat.RGBA32, false);
         saveTextureFloat = new Texture2D(width, height, TextureFormat.RGBAFloat, false);
         saveSingleChannelTextureFloat = new Texture2D(width, height, TextureFormat.RFloat, false);
         saveSingleChannelTexture = new Texture2D(width, height, TextureFormat.R16, false);
+        saveSingleChannelTexture8 = new Texture2D(width, height, TextureFormat.R8, false);
     }
 
-    public void SaveArray(RenderTexture renderTex, int depth, string filename, Extension outputExt, bool gammaCorrection, bool singleChannel = false)
+    public void SaveArray(RenderTexture renderTex, int depth, string filename, Extension outputExt, bool gammaCorrection, bool singleChannel = false, bool eightBit = false)
     {
         for(int i = 0; i < depth; ++i)
         {
-            Graphics.Blit(renderTex, arraySlice, i, 0);
-            Save(arraySlice, filename + '_' + (i+1).ToString("D6"), outputExt, gammaCorrection, singleChannel);
+            RenderTexture slice = singleChannel ? arraySliceFloat : arraySlice;
+            Graphics.Blit(renderTex, slice, i, 0);
+            Save(slice, filename + '_' + (i+1).ToString("D6"), outputExt, gammaCorrection, singleChannel, eightBit);
         }
     }
 
@@ -54,7 +68,8 @@ public class ImageSaver
         Save(saveTexture, filename, outputExt, gammaColorSpace, singleChannel);
     }
 
-    public void Save(RenderTexture renderTex, string filename, Extension outputExt, bool gammaColorSpace, bool singleChannel = false)
+    // eightBit: a single channel png/jpg is written with 8 bits per pixel instead of 16 (pixel value = round(value * 255))
+    public void Save(RenderTexture renderTex, string filename, Extension outputExt, bool gammaColorSpace, bool singleChannel = false, bool eightBit = false)
     {
         if (renderTex == null)
             return;
@@ -65,12 +80,18 @@ public class ImageSaver
             Graphics.Blit(renderTex, renderTexSRGB);
             RenderTexture.active = renderTexSRGB;
         }
+        else if (singleChannel && !(eightBit && outputExt != Extension.exr))
+        {
+            RenderTexture single = outputExt == Extension.exr ? renderTexSingleFloat : renderTexSingle16;
+            Graphics.Blit(renderTex, single);
+            RenderTexture.active = single;
+        }
         else { 
             Graphics.Blit(renderTex, renderTexLin);
             RenderTexture.active = renderTexLin;
         }
 
-        Texture2D saveTextureReference = singleChannel ? saveSingleChannelTexture : saveTexture;
+        Texture2D saveTextureReference = singleChannel ? (eightBit ? saveSingleChannelTexture8 : saveSingleChannelTexture) : saveTexture;
         if(outputExt == Extension.exr)
             saveTextureReference = singleChannel ? saveSingleChannelTextureFloat : saveTextureFloat;
         saveTextureReference.ReadPixels(new Rect(0, 0, RenderTexture.active.width, RenderTexture.active.height), 0, 0);

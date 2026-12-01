@@ -15,15 +15,10 @@ public class HideRandomizeHandler : RandomizerInterface
     }
     public float hideChance = 0.5f;
 
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         this.gameObject.SetActive(rng.Next() > hideChance);
         resetFrameAccumulation();
-    }
-
-    public override ScriptableObject getDataset()
-    {
-        return null;
     }
 
 }

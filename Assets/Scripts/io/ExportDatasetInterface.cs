@@ -62,6 +62,9 @@ namespace Assets.Scripts.io
         public virtual List<(string, RenderTexture)> getTextureOutputs() { return new List<(string, RenderTexture)>(); }
 
         public abstract IEnumerator exportFrame(List<GameObject> instantiated_models, Camera camera, int fileID);
+        // Only with MainExportData.splitDefectRendering: called at the end of the render without defects, before the
+        // defects are added. The camera textures then hold the frame without defects. exportFrame follows for the same fileID.
+        public virtual IEnumerator exportFrameWithoutDefects(Camera camera, int fileID) { yield break; }
         public virtual void onRenderStart(Camera camera, int fileID) { }
 
         protected string getFullPath()

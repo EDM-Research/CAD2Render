@@ -8,12 +8,7 @@ public class AnimationProgressRandomizeHandler : RandomizerInterface
 {
     private Animator animator;
 
-    public override ScriptableObject getDataset()
-    {
-        return null;
-    }
-
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         if(animator == null)
             animator = GetComponent<Animator>();

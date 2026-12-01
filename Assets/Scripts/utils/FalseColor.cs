@@ -11,8 +11,57 @@ public class FalseColor : MonoBehaviour
     public Color falseColor = new Color(0f, 1.0f, 0f, 1f);
     public Texture falseColorTex { get; set; } = null;
     public Vector4 scaleOffset { get; set; } = new Vector4(1, 1, 0, 0);
+    public int uvSet { get; set; } = 0; // UV set (0-3) used to sample falseColorTex
     public int objectId  = -1;
     public bool renderOnTop = false;
+
+    // ---- defect types
+    // Defect generators register the name of their defect data asset and get an id (1-63). The id is stored per pixel in
+    // the alpha of the defect map (see DefectAlpha). The BOP defect masks (8 bit) contain 255 - id on defect pixels and 0
+    // elsewhere (both flag bits set, the id in the lower 6 bits), with the id -> name table in defect_types.json.
+    public const int MaxDefectTypeId = 63;
+    public const int UnknownDefectTypeId = 0; // defects from a generator that did not register a type (exported as 255)
+    public const string UnknownDefectTypeName = "unknown";
+    private static readonly Dictionary<string, int> defectTypeIds = new Dictionary<string, int>();
+    private static bool warnedTooManyDefectTypes = false;
+
+    /// <summary>Id of the defect type with this name (the defect data asset name), registered on first use.</summary>
+    public static int RegisterDefectType(string defectName)
+    {
+        if (string.IsNullOrEmpty(defectName))
+            defectName = "unnamed";
+        if (defectTypeIds.TryGetValue(defectName, out int id))
+            return id;
+        if (defectTypeIds.Count >= MaxDefectTypeId)
+        {
+            if (!warnedTooManyDefectTypes)
+                Debug.LogWarning($"More than {MaxDefectTypeId} defect types registered, '{defectName}' and later types are exported as '{UnknownDefectTypeName}' ({UnknownDefectTypeId}).");
+            warnedTooManyDefectTypes = true;
+            return UnknownDefectTypeId;
+        }
+        id = defectTypeIds.Count + 1; // 0 = unknown type
+        defectTypeIds.Add(defectName, id);
+        return id;
+    }
+
+    /// <summary>
+    /// Defect map alpha of a defect pixel of this type. The alpha byte: bit 7 = 1 no defect / 0 defect (255 = no defect),
+    /// bit 6 reserved for a flag, bits 0-5 = defect type id. So a defect is always alpha &lt; 0.5.
+    /// </summary>
+    public static float DefectAlpha(int defectTypeId)
+    {
+        return (defectTypeId & 0x3F) / 255.0f;
+    }
+
+    /// <summary>All registered defect types (id -> name), including the unknown type.</summary>
+    public static SortedDictionary<int, string> GetDefectTypes()
+    {
+        var types = new SortedDictionary<int, string>();
+        foreach (var pair in defectTypeIds)
+            types[pair.Value] = pair.Key;
+        types[UnknownDefectTypeId] = UnknownDefectTypeName;
+        return types;
+    }
 
     [Obsolete("Use ApplyFalseColorProperties instead")]
     public void SetColor(Color newColor)
@@ -50,7 +99,8 @@ public class FalseColor : MonoBehaviour
             propertyBlock.SetFloat("_useFalseColorTex", 1.0f);
             propertyBlock.SetTexture("_FalseColorTex", falseColorTex);
             propertyBlock.SetVector("_FalseColorTex_ST", scaleOffset);
-            
+            propertyBlock.SetFloat("_FalseColorUV", uvSet);
+
         }
     }
 }

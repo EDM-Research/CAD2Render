@@ -100,18 +100,24 @@ public class MainRandomizer : MonoBehaviour
         return filteredList;
     }
 
-    private uint update = 0;
-    public void Randomize()
+    // Call every active randomizer with this phase (an update type), each decides itself whether it randomizes.
+    // The main exporter decides which phases run, in which order.
+    public void Randomize(MainRandomizerData.RandomizerTypes phase)
+    {
+        foreach (RandomizerInterface child in this.GetComponentsInChildren<RandomizerInterface>())
+            if (child.isActiveAndEnabled)
+                child.Randomize(ref rng, sceneIterator, phase);
+    }
+
+    // Before the phases of a new image
+    public void beginUpdate()
     {
         ColorEncoding.resetGlobalColorIndex();
-        foreach (RandomizerInterface child in this.GetComponentsInChildren<RandomizerInterface>())
-        {
-            if (!child.isActiveAndEnabled)
-                continue;
-            if (!dataset.separateUpdates || child.updateCheck(update, dataset.updateIntervals))
-                child.Randomize(ref rng, sceneIterator);
-        }
+    }
 
+    // After the phases of an image (a phase that waits for the render without defects can still follow)
+    public void endUpdate()
+    {
         Resources.UnloadUnusedAssets();
         System.GC.Collect();
 
@@ -119,7 +125,6 @@ public class MainRandomizer : MonoBehaviour
         {
             sceneIterator.Next();
         }
-        update++;
     }
 
     public void setSceneIterator(SceneIteratorInterface newSceneIterator)

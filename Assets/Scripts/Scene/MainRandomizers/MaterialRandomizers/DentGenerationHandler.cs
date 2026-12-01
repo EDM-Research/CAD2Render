@@ -24,7 +24,7 @@ public class DentGenerationHandler : MaterialRandomizerInterface
         DentedNormalGenerator = MyResourceManager.loadComputeShader("DentedNormalGenerator");
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialDefect(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         if (!textures.rend.material.IsKeywordEnabled("_NORMALMAP"))
             textures.rend.material.EnableKeyword("_NORMALMAP");
@@ -47,8 +47,8 @@ public class DentGenerationHandler : MaterialRandomizerInterface
         textures.get(MaterialTextures.MapTypes.colorMap).wrapMode = TextureWrapMode.Repeat;
     }
 
-    //public override ScriptableObject getDataset()
-    //{
-    //    return dataset;
-    //}
+    public override ScriptableObject[] getDataset()
+    {
+        return new ScriptableObject[] { dataset };
+    }
 }

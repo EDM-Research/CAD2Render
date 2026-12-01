@@ -3,6 +3,7 @@
 #include "RandomGPU.hlsl"
 
 RWTexture2D<float4> DefectMapInOut;
+Texture2D<float> RegionLabels; // from the CCL handler: region number per pixel, 0 = no defect
 float reduceRatio;
 
 //RWTexture2D<float4> LayerMaskInOut;
@@ -18,16 +19,19 @@ void CSMain(uint3 id : SV_DispatchThreadID)
     DefectMapInOut.GetDimensions(resolution.x, resolution.y);
     float2 uv = (id.xy + 0.5) / resolution;
     
-    float seed = DefectMapInOut[id.xy].a; //reqiure the alpha channel to have unique values for each defect region. (use defectTextureCCLHandlershader to generate this) 
-    if(seed >=1)
-        return;//ignore non defect regions
-    
-    uint uintSeed = asuint(seed);
-    float cull = step(reduceRatio, nextRand(uintSeed));
-    
-    float4 defectMapValue = DefectMapInOut[id.xy];
-    defectMapValue.a = 1 - cull;
-    DefectMapInOut[id.xy] = defectMapValue;
+    uint region = (uint) RegionLabels[id.xy];
+    if (region == 0)
+        return; //ignore non defect regions
+
+    // same random value for every pixel of a region, different per image (randSeed)
+    uint uintSeed = wang_hash(region ^ randSeed);
+    if (nextRand(uintSeed) < reduceRatio)
+    {
+        // remove this region; kept regions keep their alpha (defect type id)
+        float4 defectMapValue = DefectMapInOut[id.xy];
+        defectMapValue.a = 1;
+        DefectMapInOut[id.xy] = defectMapValue;
+    }
     /*
     float4 mask = LayerMaskInOut[id.xy];
     if (layerIndex == 0)

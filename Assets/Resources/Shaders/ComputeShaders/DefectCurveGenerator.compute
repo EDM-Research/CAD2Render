@@ -23,6 +23,7 @@ RWTexture2D<float4> DefectMapInOut;
 float sharpness1;
 float sharpness2;
 float defectAnnotationModifier;
+float defectTypeAlpha; // alpha of a defect pixel: defect type id / 255 (bit 7 = 0 means defect)
 
 float2 defectWidth;
 float widthVariation; // 0 = constant width (old behaviour), 1 = width varies between 0x and 2x
@@ -120,9 +121,14 @@ struct CurveInfo
     float side;
 };
 
-CurveInfo getCurveInfo(float2 uv, curveGenerationSettings settings, inout uint seed)
+struct CurvePoints
 {
-    //generate points of a curve
+    float2 p0, p1, p2, p3;
+};
+
+// control points of the curve (advances the seed, so later random values are not correlated with the curve shape)
+CurvePoints getCurvePoints(curveGenerationSettings settings, inout uint seed)
+{
     float2 center = float2(nextRand(seed), nextRand(seed));
 
     float angle = lerp(settings.angle.x / 360.0, settings.angle.y / 360.0, nextRand(seed)) * PI * 2;
@@ -136,7 +142,22 @@ CurveInfo getCurveInfo(float2 uv, curveGenerationSettings settings, inout uint s
 
     float2 p1 = lerp(p0, p3, 0.33) + perp * lerp(settings.controlPointOffset.x, settings.controlPointOffset.y, nextRand(seed)) * curveLength;
     float2 p2 = lerp(p0, p3, 0.66) + perp * lerp(settings.controlPointOffset.x, settings.controlPointOffset.y, nextRand(seed)) * curveLength;
-    
+
+    CurvePoints curvePoints;
+    curvePoints.p0 = p0;
+    curvePoints.p1 = p1;
+    curvePoints.p2 = p2;
+    curvePoints.p3 = p3;
+    return curvePoints;
+}
+
+CurveInfo getCurveInfo(float2 uv, CurvePoints curvePoints)
+{
+    float2 p0 = curvePoints.p0;
+    float2 p1 = curvePoints.p1;
+    float2 p2 = curvePoints.p2;
+    float2 p3 = curvePoints.p3;
+
     CurveInfo info;
     info.distance = 1e10;
     info.t = 0.0;
@@ -198,7 +219,21 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     settings.length = defectLength;
     settings.angle = defectAngle;
     settings.controlPointOffset = defectControlPointOffset;
-    CurveInfo curveInfo = getCurveInfo((float2) id.xy / (float2) resolution, settings, startRandSeed);
+    float2 uv = (float2) id.xy / (float2) resolution;
+    CurvePoints curvePoints = getCurvePoints(settings, startRandSeed);
+
+    // Early out: a bezier curve lies inside the bounding box of its control points. Pixels further away than the
+    // defect (and annotation) width can not be changed, so skip the 200 step distance search and all texture access.
+    // Without this every defect costs a full texture pass, which can exceed the GPU timeout (d3d12 fence error).
+    float maxWidth = max(defectWidth.x, defectWidth.y) * (1.0 + abs(widthVariation)); // width varies along the curve
+    float minSharpness = max(min(abs(sharpness1), abs(sharpness2)), 0.001);
+    float margin = maxWidth * max(1.0, defectAnnotationModifier) * (1.2 + 20.0 / minSharpness) + 2.0 / (float) min(resolution.x, resolution.y);
+    float2 boundsMin = min(min(curvePoints.p0, curvePoints.p1), min(curvePoints.p2, curvePoints.p3)) - margin;
+    float2 boundsMax = max(max(curvePoints.p0, curvePoints.p1), max(curvePoints.p2, curvePoints.p3)) + margin;
+    if (any(uv < boundsMin) || any(uv > boundsMax))
+        return;
+
+    CurveInfo curveInfo = getCurveInfo(uv, curvePoints);
     curveInfo.distance = curveInfo.distance * 10; // scale distance to pixel space
     float sharpness = lerp(sharpness1, sharpness2, curveInfo.side/2 + 0.5f);
     
@@ -224,7 +259,8 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     float4 defectMapValue = DefectMapInOut[id.xy];
     float cutoff = easeFunction(curveInfo.distance, defectAnnotationModifier * defectWidth, sharpness);
     cutoff = step(0.5, cutoff);
-    defectMapValue.a = defectMapValue.a * (1 - cutoff);
+    if (cutoff > 0.5)
+        defectMapValue.a = defectTypeAlpha;
     DefectMapInOut[id.xy] = defectMapValue;
     
     #if changeMaskMap 

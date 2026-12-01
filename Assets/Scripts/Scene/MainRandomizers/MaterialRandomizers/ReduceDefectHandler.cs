@@ -19,13 +19,17 @@ public class ReduceDefectHandler : MaterialRandomizerInterface
         ReduceDefectShader = MyResourceManager.loadComputeShader("ReduceDefectShader");
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialDefect(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         if (textures.rend.material.shader.name != "HDRP/LayeredLit")
         {
             Debug.LogWarning("ReduceDefectHandler: only works with Layered Lit material.\nReduceDefectHandler is skipped.");
             return;
         }
+
+        var ccl = GetComponent<DefectTextureCCLHandler>();
+        if (ccl == null || ccl.labelledTextures != textures || ccl.regionLabels == null)
+            return; // no defects labelled for this material
 
         int kernelHandle = ReduceDefectShader.FindKernel("CSMain");
 
@@ -36,7 +40,9 @@ public class ReduceDefectHandler : MaterialRandomizerInterface
         var defectMap = textures.ensureExistence(MaterialTextures.MapTypes.defectMap, textures.falseColor != null ? textures.falseColor.falseColor : Color.black);
         ReduceDefectShader.SetTexture(kernelHandle, "DefectMapInOut", defectMap);
 
+        ReduceDefectShader.SetTexture(kernelHandle, "RegionLabels", ccl.regionLabels);
         ReduceDefectShader.SetFloat("reduceRatio", reduceRation);
+        ReduceDefectShader.SetInt("randSeed", rng.IntRange(128, Int32.MaxValue));
 
         ReduceDefectShader.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
     }

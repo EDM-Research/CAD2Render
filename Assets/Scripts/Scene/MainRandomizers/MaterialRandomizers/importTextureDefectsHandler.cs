@@ -32,7 +32,7 @@ public class importTextureDefectsHandler : MaterialRandomizerInterface
             Debug.LogWarning("Error with defect texture importing (no files or wrong number): " + dataset.TexturesPath);
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialDefect(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         int index = rng.IntRange(0, colorTextures.Length);
         textures.set(MaterialTextures.MapTypes.colorMap, colorTextures[index], Color.white);
@@ -42,7 +42,13 @@ public class importTextureDefectsHandler : MaterialRandomizerInterface
         var defectMap = textures.ensureExistence(MaterialTextures.MapTypes.defectMap, textures.falseColor != null ? textures.falseColor.falseColor : Color.black);
         maskToDefectShader.SetTexture(kernelHandle, "defectMask", defectMap);
         maskToDefectShader.SetTexture(kernelHandle, "defectInTexture", defectTextures[index]);
+        maskToDefectShader.SetFloat("defectTypeAlpha", FalseColor.DefectAlpha(FalseColor.RegisterDefectType(dataset.name)));
 
         maskToDefectShader.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
+    }
+
+    public override ScriptableObject[] getDataset()
+    {
+        return new ScriptableObject[] { dataset };
     }
 }

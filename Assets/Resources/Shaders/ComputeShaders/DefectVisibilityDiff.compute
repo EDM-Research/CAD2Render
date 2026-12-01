@@ -1,0 +1,48 @@
+// Tolerant difference between the render with defects and the render without defects (see DefectVisibility.cs).
+// A pixel only counts as different if its value lies outside the [min, max] envelope of the other image's
+// (2r+1)x(2r+1) neighbourhood, so differences explainable by a shift of <= r px (aliasing, edge jitter) are ignored.
+// Output: mean over the RGB channels, in sRGB 0-255 (the scale of a saved 8 bit image).
+#pragma kernel CSMain
+
+Texture2D<float4> RenderWithDefects;
+Texture2D<float4> RenderWithoutDefects;
+RWTexture2D<float> Diff;
+int radius;
+
+float3 linearToSRGB(float3 c)
+{
+    c = saturate(c);
+    float3 low = c * 12.92;
+    float3 high = 1.055 * pow(c, 1.0 / 2.4) - 0.055;
+    return lerp(high, low, step(c, 0.0031308)) * 255.0;
+}
+
+[numthreads(8, 8, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    uint width, height;
+    Diff.GetDimensions(width, height);
+    if (id.x >= width || id.y >= height)
+        return;
+
+    float3 a = linearToSRGB(RenderWithDefects[id.xy].rgb);
+    float3 b = linearToSRGB(RenderWithoutDefects[id.xy].rgb);
+
+    float3 loA = a, hiA = a, loB = b, hiB = b;
+    for (int dy = -radius; dy <= radius; dy++)
+    {
+        for (int dx = -radius; dx <= radius; dx++)
+        {
+            int2 p = clamp(int2(id.xy) + int2(dx, dy), int2(0, 0), int2(width - 1, height - 1));
+            float3 na = linearToSRGB(RenderWithDefects[p].rgb);
+            float3 nb = linearToSRGB(RenderWithoutDefects[p].rgb);
+            loA = min(loA, na); hiA = max(hiA, na);
+            loB = min(loB, nb); hiB = max(hiB, nb);
+        }
+    }
+
+    float3 dAB = max(a - hiB, loB - a);
+    float3 dBA = max(b - hiA, loA - b);
+    float3 d = max(max(dAB, dBA), 0.0);
+    Diff[id.xy] = (d.r + d.g + d.b) / 3.0;
+}

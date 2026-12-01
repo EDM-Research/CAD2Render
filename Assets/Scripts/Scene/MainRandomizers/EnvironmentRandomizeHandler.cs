@@ -28,12 +28,12 @@ public class EnvironmentRandomizeHandler : RandomizerInterface
         }
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         RandomizeEnvironment(ref rng);
         resetFrameAccumulation();

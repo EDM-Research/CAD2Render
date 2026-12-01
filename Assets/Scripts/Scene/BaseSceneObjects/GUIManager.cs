@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Data;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -47,9 +48,53 @@ public class GUIManager : MonoBehaviour
         updateFileCounter();
         exporter.renderEnd += updateFileCounter;
 
-        UIDoc.rootVisualElement.Q<Button>("RandomizeAll").RegisterCallback<ClickEvent>(ev => randomizer.Randomize());
+        linkPhaseToggles();
+        beginUpdateToggle = UIDoc.rootVisualElement.Q<Toggle>("BeginUpdate");
+        endUpdateToggle = UIDoc.rootVisualElement.Q<Toggle>("EndUpdate");
+        UIDoc.rootVisualElement.Q<Button>("RandomizeAll").RegisterCallback<ClickEvent>(ev => randomizeClicked());
 
         linkTextures();
+    }
+
+    // checked (or missing in the GUI): beginUpdate before / endUpdate after the phases of the Randomize button
+    Toggle beginUpdateToggle;
+    Toggle endUpdateToggle;
+
+    private void randomizeClicked()
+    {
+        if (beginUpdateToggle == null || beginUpdateToggle.value)
+            randomizer.beginUpdate();
+        exporter.runRandomizePhases(checkedPhases());
+        if (endUpdateToggle == null || endUpdateToggle.value)
+            randomizer.endUpdate();
+    }
+
+    // one checkbox per phase, named Phase_<phase> in the GUI
+    private Dictionary<MainRandomizerData.RandomizerTypes, Toggle> phaseToggles = new Dictionary<MainRandomizerData.RandomizerTypes, Toggle>();
+
+    private void linkPhaseToggles()
+    {
+        foreach (var phase in MainExporter.phases)
+        {
+            var toggle = UIDoc.rootVisualElement.Q<Toggle>("Phase_" + phase);
+            if (toggle != null)
+                phaseToggles[phase] = toggle;
+            else
+                Debug.LogWarning("No checkbox Phase_" + phase + " in the GUI, the phase always runs with the Randomize button");
+        }
+    }
+
+    // phases without a checkbox always run
+    private List<MainRandomizerData.RandomizerTypes> checkedPhases()
+    {
+        var phases = new List<MainRandomizerData.RandomizerTypes>();
+        foreach (var phase in MainExporter.phases)
+        {
+            Toggle toggle;
+            if (!phaseToggles.TryGetValue(phase, out toggle) || toggle.value)
+                phases.Add(phase);
+        }
+        return phases;
     }
 
     private void linkTextures()

@@ -20,7 +20,7 @@ public class TextureResamplerHandler : MaterialRandomizerInterface
         texResampler = new TextureResampler(dataset);
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         bool first = true;
         foreach (MaterialTextures.MapTypes type in dataset.resampleTextures)
@@ -33,8 +33,8 @@ public class TextureResamplerHandler : MaterialRandomizerInterface
         }
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 }

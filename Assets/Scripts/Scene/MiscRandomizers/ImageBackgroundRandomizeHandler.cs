@@ -42,7 +42,7 @@ public class ImageBackgroundRandomizeHandler : RandomizerInterface
 
     GameObject backgroundPlane = null;
     Material background = null;
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         if (backgroundPlane == null)
             setupBackgroundPlane();
@@ -107,9 +107,9 @@ public class ImageBackgroundRandomizeHandler : RandomizerInterface
             Debug.LogWarning("No background images found");
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset, dataset != null ? dataset.hsvOffsetData : null };
     }
 
 }

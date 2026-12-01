@@ -7,6 +7,7 @@
         _useFalseColorTex("Use texture as false color", Float) = -1
         _renderOnTop("Renderd the object in front of others", Float) = -1
         _objectId("Current object being renderd", Float) = -1
+        _FalseColorUV("UV set of the false color texture (0-3), should match the UV set of the material", Float) = 0
     }
     SubShader
     {
@@ -27,6 +28,9 @@
             {
                 float4 vertex : POSITION;
                 float2 uv : TEXCOORD0;
+                float2 uv1 : TEXCOORD1;
+                float2 uv2 : TEXCOORD2;
+                float2 uv3 : TEXCOORD3;
             };
 
             struct v2f
@@ -46,21 +50,32 @@
             int _objectId;
             int _currentObjectId;
             int _renderOnTop;
+            float _FalseColorUV;
 
             v2f vert (appdata v)
             {
                 v2f o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
 
-                if (_objectId == _currentObjectId && _currentObjectId >= 0)
-                    o.vertex.z = 0.9999;
+                // unoccluded mask (texture array slice): only the current object is drawn (all vertices of the others in one point
+                // outside the view), so nothing occludes it. It keeps its own depth: its front side must still hide its back side.
+                if (_currentObjectId >= 0 && _objectId != _currentObjectId)
+                    o.vertex = float4(2, 2, 2, 1);
 
-                if (_renderOnTop > 0 && (_currentObjectId < 0 || _objectId == _currentObjectId))
+                if (_renderOnTop > 0 && _currentObjectId < 0)
                     o.vertex.z = 1;
-                if (_renderOnTop < 0)
-                    o.vertex.z = -1;
+                // objects without a FalseColor component (not exported, _renderOnTop = -1) keep their depth so they still
+                // occlude the exported objects, they are drawn in the background color (_FalseColor default / black)
 
-                o.uv = TRANSFORM_TEX(v.uv, _FalseColorTex);
+                // use the same UV set as the material (_UVBase / _UVBlendMask)
+                float2 uv = v.uv;
+                if (_FalseColorUV > 2.5)
+                    uv = v.uv3;
+                else if (_FalseColorUV > 1.5)
+                    uv = v.uv2;
+                else if (_FalseColorUV > 0.5)
+                    uv = v.uv1;
+                o.uv = TRANSFORM_TEX(uv, _FalseColorTex);
                 o.screenPos = ComputeScreenPos(o.vertex);
                 return o;
             }

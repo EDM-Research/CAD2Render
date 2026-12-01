@@ -165,24 +165,25 @@ void maskEachLabelSequential(uint3 id : SV_DispatchThreadID)
     uint label = labelTex[id.xy];
     float4 currentValue = inTex[id.xy];
     
+    // The defect alpha is kept: it holds the defect type id (see FalseColor.DefectAlpha).
+    // The sequential region number (1..numLabels, 0 = no defect) is stored in labelTex for ReduceDefectShader.
     if (label > 0)
     {
         for (uint i = 0; i < numLabels; i++)
         {
             if (labelBuffer[i] == label)
             {
-                currentValue.a = ((float) (i % 254)) / 255.0f;
-                inTex[id.xy] = currentValue;
+                labelTex[id.xy] = (float) (i + 1);
                 return;
             }
         }
-        currentValue.a = 0;
-        inTex[id.xy] = currentValue;
+        labelTex[id.xy] = 0; // more regions than the label buffer can hold: not reducible
     }
     else
     {
         currentValue.a = 1;
         inTex[id.xy] = currentValue;
+        labelTex[id.xy] = 0;
     }
 }
 

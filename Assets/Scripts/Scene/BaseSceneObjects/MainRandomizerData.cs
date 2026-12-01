@@ -34,20 +34,20 @@ public class MainRandomizerData : ScriptableObject {
     [Header("Generation settings")]
     [Tooltip("Seed for random number generator.")]
     public int seed = 42;
-    [Tooltip("Update the randomizers on diferent intervals.")]
-    public bool separateUpdates = false;
-    public enum RandomizerTypes {Default, View, Object, Light, Material }
+    // types of the randomizers, also the update phases (see MainExportData.updateIntervals)
+    public enum RandomizerTypes {Default, View, Object, Light, Material, MaterialBase, MaterialDefect }
     [System.Serializable]
     public class RandomizerUpdateIntervals
     {
+        [Tooltip("Object: respawn the objects. Material: new materials and defects (objects that respawn in between keep their prefab materials). " +
+                 "MaterialBase / MaterialDefect: split Material in new materials and new defects, without their own interval they use the Material interval. " +
+                 "Types without an interval use the Default interval. Defects need materials on the current objects, defects on defects stack.")]
         public RandomizerTypes randomizerType;
         [Tooltip("Interval to update the randomizer. <=1 means every frame, 2 means every 2 frames, etc.")]
         public uint interval = 1;
         [Tooltip("Offset the update of the randomizer.")]
         public uint offset = 0;
     }
-    [Tooltip("Intervals to update the randomizers.")]
-    public RandomizerUpdateIntervals[] updateIntervals = new RandomizerUpdateIntervals[0];//a dictionary would be better but the unity editor doesnt support this
 
 
 }

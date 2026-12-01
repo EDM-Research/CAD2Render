@@ -34,7 +34,7 @@ public class DefectCurveGenerationHandler : MaterialRandomizerInterface
     }
 
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialDefect(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         int kernelHandle = defectCurveGenerationShader.FindKernel("CSMain");
         
@@ -83,6 +83,7 @@ public class DefectCurveGenerationHandler : MaterialRandomizerInterface
         defectCurveGenerationShader.SetFloat("sharpness2", dataset.sharpness2);
         defectCurveGenerationShader.SetFloat("defectAnnotationModifier", dataset.defectAnnotationModifier);
         defectCurveGenerationShader.SetFloat("widthVariation", 0.50f);
+        defectCurveGenerationShader.SetFloat("defectTypeAlpha", FalseColor.DefectAlpha(FalseColor.RegisterDefectType(dataset.name)));
 
         for (int i = 0; i < dataset.nrOfDefects; i++)
         {
@@ -94,8 +95,8 @@ public class DefectCurveGenerationHandler : MaterialRandomizerInterface
 
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 }

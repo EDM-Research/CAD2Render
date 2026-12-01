@@ -46,6 +46,10 @@ public class DefectTextureCCLHandler : MaterialRandomizerInterface
     ComputeBuffer countBuffer;
     RenderTexture labelTex;
 
+    // after RandomizeMaterialDefect: region number per pixel (1..n, 0 = no defect) of the material in labelledTextures
+    public RenderTexture regionLabels { get { return labelTex; } }
+    public MaterialTextures labelledTextures { get; private set; } = null;
+
 
     public void Awake()
     {
@@ -69,8 +73,9 @@ public class DefectTextureCCLHandler : MaterialRandomizerInterface
         buffersCreated = true;
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialDefect(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
+        labelledTextures = null;
         if (textures.get(MaterialTextures.MapTypes.defectMap) == null)
             return;
         if (!buffersCreated)
@@ -130,6 +135,7 @@ public class DefectTextureCCLHandler : MaterialRandomizerInterface
         cclCompute.SetTexture(kernel, "labelTex", labelTex);
         cclCompute.SetTexture(kernel, "inTex", textures.get(MaterialTextures.MapTypes.defectMap));
         cclCompute.Dispatch(kernel, width / 8, height / 8, 1);
+        labelledTextures = textures;
 
         return;
     }

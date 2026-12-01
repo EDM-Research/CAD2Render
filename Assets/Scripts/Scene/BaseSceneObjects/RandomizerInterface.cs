@@ -13,29 +13,24 @@ using UnityEngine.UIElements;
 
 public abstract class RandomizerInterface : MonoBehaviour
 {
-    public abstract void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null);
+    // Called by the main randomizer for a phase (an update type, chosen by the main exporter). By default it randomizes
+    // in the phase of its own type. Override for other behaviour, e.g. randomizers that take part in several phases.
+    public virtual void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator, MainRandomizerData.RandomizerTypes phase)
+    {
+        if (phase == randomizerType)
+            Randomize(ref rng, sceneIterator);
+    }
+
+    // The randomization of this randomizer
+    protected abstract void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator);
 
     [Obsolete("exports are now selected by using the ExportInstanceInfo tag")]
     public virtual List<GameObject> getExportObjects() { return new List<GameObject>(); }
-    public abstract ScriptableObject getDataset();
+    // All settings assets this randomizer uses (entries can be null), written to the metadata of the exported dataset
+    public virtual ScriptableObject[] getDataset() { return new ScriptableObject[0]; }
     public bool addRandomizeButton = true;
 
     protected MainRandomizerData.RandomizerTypes randomizerType = MainRandomizerData.RandomizerTypes.Default;
-    public virtual bool updateCheck(uint currentUpdate, MainRandomizerData.RandomizerUpdateIntervals[] updateIntervals = null)
-    {
-        if (updateIntervals == null)
-            return true;
-        bool defaultTypeUpdate = true;//no default defined => randomize every update
-        foreach (var updateInterval in updateIntervals)
-        {
-            if(updateInterval.randomizerType == randomizerType)
-                return (currentUpdate + updateInterval.offset) % Math.Max(updateInterval.interval, 1) == 0;
-
-            if (updateInterval.randomizerType == MainRandomizerData.RandomizerTypes.Default)
-                defaultTypeUpdate = (currentUpdate + updateInterval.offset) % Math.Max(updateInterval.interval, 1) == 0;
-        }
-        return defaultTypeUpdate;
-    }
 
     protected void resetFrameAccumulation()
     {
@@ -44,6 +39,12 @@ public abstract class RandomizerInterface : MonoBehaviour
         {
             renderPipeline.ResetPathTracing();
         }
+    }
+
+    // Smaller buttons under the button of this randomizer in the GUI, each runs one phase. Override to add them.
+    protected virtual (string text, string tooltip, MainRandomizerData.RandomizerTypes phase)[] guiPhaseButtons()
+    {
+        return new (string text, string tooltip, MainRandomizerData.RandomizerTypes phase)[0];
     }
 
     protected void LinkGui()
@@ -95,9 +96,37 @@ public abstract class RandomizerInterface : MonoBehaviour
         Button button = new Button();
         button.text = this.name;
         RandomNumberGenerator rng = new RandomNumberGenerator((int)System.DateTime.Now.Ticks);
-        button.RegisterCallback<ClickEvent>(ev => Randomize(ref rng));
+        button.RegisterCallback<ClickEvent>(ev =>
+        {
+            // the phase of its own type (the material randomizers: new materials and defects)
+            Randomize(ref rng, null, randomizerType);
+        });
 
-        buttonList.Add(button);
+        var phaseButtons = guiPhaseButtons();
+        if (phaseButtons.Length == 0)
+        {
+            buttonList.Add(button);
+            return;
+        }
+
+        // the button, with a second row of smaller phase buttons under it
+        var group = new VisualElement();
+        group.AddToClassList("randomizerButtonGroup");
+        group.Add(button);
+        var row = new VisualElement();
+        row.AddToClassList("randomizerPhaseButtons");
+        group.Add(row);
+        foreach (var phaseButtonInfo in phaseButtons)
+        {
+            var phase = phaseButtonInfo.phase;
+            var phaseButton = new Button();
+            phaseButton.text = phaseButtonInfo.text;
+            phaseButton.tooltip = phaseButtonInfo.tooltip;
+            phaseButton.AddToClassList("randomizerPhaseButton");
+            phaseButton.RegisterCallback<ClickEvent>(ev => Randomize(ref rng, null, phase));
+            row.Add(phaseButton);
+        }
+        buttonList.Add(group);
     }
 
     public static void CloneDataset<T>(ref T dataset) where T : UnityEngine.Object

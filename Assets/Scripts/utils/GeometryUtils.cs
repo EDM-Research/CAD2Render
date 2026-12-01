@@ -17,6 +17,20 @@ public static class GeometryUtils
     public static Vector3 convertUnityToMm(Vector3 value) { return value / mmToUnityDistanceScale; }
     public static Vector3 convertMmToUnity(Vector3 value) { return value * mmToUnityDistanceScale; }
 
+    // Intrinsics of the rendered image (OpenCV convention: origin top left, y down), taken from the projection the camera
+    // renders with. So it holds for a field of view and for a physical camera (focal length, sensor, lens shift, gate fit).
+    public static Matrix4x4 getIntrinsicsMatrix(Camera camera, int width, int height)
+    {
+        Matrix4x4 projection = camera.projectionMatrix;
+
+        Matrix4x4 intrinsics = Matrix4x4.identity;
+        intrinsics[0, 0] = projection[0, 0] * width / 2.0f;
+        intrinsics[1, 1] = projection[1, 1] * height / 2.0f;
+        intrinsics[0, 2] = (1.0f - projection[0, 2]) * width / 2.0f;
+        intrinsics[1, 2] = (1.0f + projection[1, 2]) * height / 2.0f;
+        return intrinsics;
+    }
+
     public static Matrix4x4 getModelViewMatrix(Transform model, Camera camera)
     {
         UnityEngine.Matrix4x4 locToWorld = Matrix4x4.TRS(model.position, model.rotation, new Vector3(1, 1, 1));

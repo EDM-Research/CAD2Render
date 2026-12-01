@@ -31,6 +31,8 @@ namespace Assets.Scripts.io.BOP
         protected RenderTexture segmentationTexture;
         protected RenderTexture segmentationTextureArray;
         protected RenderTexture depthTexture; 
+        // distance in mm of the value 1.0 in depthTexture (the depth pass can be shared with an exporter that has another max distance)
+        protected float depthRange;
 
         public override IEnumerator exportFrame(List<GameObject> instantiated_models, Camera camera, int fileID)
         {
@@ -41,7 +43,10 @@ namespace Assets.Scripts.io.BOP
             if (dataset.exportRender)
                 exportRenderTexture(fileID);
             if (dataset.exportSegmentationMasks)
+            {
                 exportSegmentationTexture(instantiated_models, fileID);
+                exportDefectTypes();
+            }
             if (dataset.exportCameraData)
                 exportCameraData(camera, fileID);
             if (dataset.exportObjectData)
@@ -124,11 +129,14 @@ namespace Assets.Scripts.io.BOP
             }
             else
             {
-                if (DepthRenderer.overrideMaterial.GetFloat("_DepthMaxDistance") != GeometryUtils.convertMmToUnity(dataset.maxDepthDistance))
+                if (DepthRenderer.overrideMaterial.GetFloat("_DepthMaxDistance") != GeometryUtils.convertMmToUnity(Math.Max(dataset.maxDepthDistance, 1.0f)))
                     Debug.LogWarning("Max depth distance for depth renderer is different between exporters. " + DepthRenderer.overrideMaterial.GetFloat("_DepthMaxDistance").ToString() + " is used.");
             }
             DepthRenderer.enabled = true;
             depthTexture = DepthRenderer.targetTexture;
+            depthRange = GeometryUtils.convertUnityToMm(DepthRenderer.overrideMaterial.GetFloat("_DepthMaxDistance"));
+            if (dataset.exportDepth && dataset.depthMapExt == ImageSaver.Extension.jpg)
+                Debug.LogWarning("BOP export: depth maps in jpg are lossy and only 8 bit, use png (16 bit) or exr (float) for accurate depth.");
 
             renderTexture = mainCamera.targetTexture;
         }
@@ -166,9 +174,115 @@ namespace Assets.Scripts.io.BOP
         {
             imageSaver.Save(renderTexture, getFullPath()+ "rgb/" + fileID.ToString("D6"), dataset.outputExt, true);
         }
+
+        public override IEnumerator exportFrameWithoutDefects(Camera camera, int fileID)
+        {
+            yield return new WaitForEndOfFrame();
+            if (imageSaver == null) { imageSaver = new ImageSaver(renderTexture.width, renderTexture.height); }
+            fileID += 1;//bop starts indexing from 1
+
+            if (dataset.exportRender && dataset.exportRenderWithoutDefects)
+            {
+                ensureDir(getFullPath() + "rgb_without_defects/");
+                imageSaver.Save(renderTexture, getFullPath() + "rgb_without_defects/" + fileID.ToString("D6"), dataset.outputExt, true);
+            }
+
+            // keep the render without defects to judge the visibility of the defects in the render with defects
+            if (dataset.exportSegmentationMasks)
+            {
+                if (renderWithoutDefects == null || renderWithoutDefects.width != renderTexture.width || renderWithoutDefects.height != renderTexture.height)
+                {
+                    if (renderWithoutDefects != null)
+                        renderWithoutDefects.Release();
+                    var descriptor = renderTexture.descriptor;
+                    descriptor.depthBufferBits = 0;
+                    descriptor.msaaSamples = 1;
+                    descriptor.enableRandomWrite = false;
+                    renderWithoutDefects = new RenderTexture(descriptor);
+                    renderWithoutDefects.Create();
+                }
+                Graphics.Blit(renderTexture, renderWithoutDefects);
+                renderWithoutDefectsFileID = fileID;
+            }
+        }
         public void exportDepthTexture(int fileID)
         {
             imageSaver.Save(depthTexture, getFullPath()+ "depth/" + fileID.ToString("D6"), dataset.depthMapExt, false, true);
+        }
+
+        // Table of the values in mask_defect / mask_defect_visib: defect type id -> name of the defect data asset.
+        // Rewritten every frame so it contains every type registered so far (see FalseColor.RegisterDefectType).
+        private void exportDefectTypes()
+        {
+            var json = new JSONObject();
+            foreach (var defectType in FalseColor.GetDefectTypes())
+                json[defectType.Key.ToString()] = defectType.Value;
+            File.WriteAllText(getFullPath() + "defect_types.json", json.ToString(4));
+        }
+
+        // ---- defect visibility (see DefectVisibility.cs)
+        private RenderTexture renderWithoutDefects;      // copy of the render without defects of renderWithoutDefectsFileID
+        private int renderWithoutDefectsFileID = -1;
+
+        /// <summary>
+        /// Saves mask_defect and mask_defect_visib (8 bit png) with the visible flag (64) cleared on the defects that do not
+        /// change the render. Returns false (nothing saved) when there is no render without defects of this image.
+        /// </summary>
+        private bool exportDefectMasksWithVisibility(int objectCount, int fileID)
+        {
+            if (renderWithoutDefects == null || renderWithoutDefectsFileID != fileID)
+                return false; // no render without defects of this image (no split defect rendering): exported as visible
+            int width = splitSegmentationDefectTextures.width, height = splitSegmentationDefectTextures.height;
+            if (renderTexture.width != width || renderTexture.height != height)
+            {
+                Debug.LogWarning("BOP export: render and segmentation size differ, defect visibility skipped.");
+                return false;
+            }
+
+            var settings = new DefectVisibility.Settings
+            {
+                toleranceRadius = dataset.visibilityShiftTolerance,
+                pixelThreshold = dataset.visibilityPixelThreshold,
+                scoreThreshold = dataset.visibilityScoreThreshold,
+                scoreCap = dataset.visibilityScoreCap,
+                groupDilate = dataset.visibilityGroupDilate,
+                diffErode = dataset.visibilityDiffErode,
+            };
+            float[] diff = DefectVisibility.ComputeDiff(renderTexture, renderWithoutDefects, settings.toleranceRadius);
+
+            var imageScores = new JSONArray();
+            for (int i = 0; i < objectCount; i++)
+            {
+                byte[] defect = DefectVisibility.ReadMaskBytes(splitSegmentationDefectTextures, i);
+                byte[] defectVisib = DefectVisibility.ReadMaskBytes(splitSegmentationDefectVisibTextures, i);
+                var groups = DefectVisibility.FindDefectGroups(defect, diff, width, height, settings, out int[] labels);
+                DefectVisibility.ApplyVisibility(defect, labels, groups);
+                DefectVisibility.ApplyVisibility(defectVisib, labels, groups);
+
+                string suffix = fileID.ToString("D6") + "_" + (i + 1).ToString("D6");
+                DefectVisibility.SavePng(defect, width, height, getFullPath() + "mask_defect/" + suffix);
+                DefectVisibility.SavePng(defectVisib, width, height, getFullPath() + "mask_defect_visib/" + suffix);
+
+                foreach (var group in groups)
+                {
+                    var entry = new JSONObject();
+                    entry["gt_id"] = i;
+                    entry["x"] = group.centerX;
+                    entry["y"] = height - 1 - group.centerY; // image coordinates (y down)
+                    entry["score"] = group.score;
+                    entry["peak_diff"] = group.peak;
+                    entry["blob_px"] = group.blobPixels;
+                    entry["visible"] = group.visible;
+                    imageScores.Add(entry);
+                }
+            }
+            if (dataset.exportDefectVisibilityScores)
+            {
+                var json = new JSONObject();
+                json[fileID.ToString()] = imageScores;
+                appendToJSON(getFullPath() + "scene_defect_visibility.json", json.ToString(), fileID == 1);
+            }
+            return true;
         }
 
         RenderTexture splitSegmentationTextures;
@@ -243,46 +357,25 @@ namespace Assets.Scripts.io.BOP
             ColorBuffer.Dispose();//clean disposel of the collor buffer (might want to edit this so the buffer is reused)
 
             imageSaver.SaveArray(splitSegmentationTextures, instantiated_models.Count, getFullPath()+ "mask_visib/" + fileID.ToString("D6"), dataset.outputExt, false, true);
-            imageSaver.SaveArray(splitSegmentationDefectVisibTextures, instantiated_models.Count, getFullPath()+ "mask_defect_visib/" + fileID.ToString("D6"), dataset.outputExt, false, true);
-            imageSaver.SaveArray(splitSegmentationDefectTextures, instantiated_models.Count, getFullPath()+ "mask_defect/"  + fileID.ToString("D6"), dataset.outputExt, false, true);
+            // defect masks are 8 bit: 0 = no defect, 255 - defect type id (see defect_types.json; 255 = unknown type)
+            if (!exportDefectMasksWithVisibility(instantiated_models.Count, fileID))
+            {
+                imageSaver.SaveArray(splitSegmentationDefectVisibTextures, instantiated_models.Count, getFullPath()+ "mask_defect_visib/" + fileID.ToString("D6"), dataset.outputExt, false, true, true);
+                imageSaver.SaveArray(splitSegmentationDefectTextures, instantiated_models.Count, getFullPath()+ "mask_defect/"  + fileID.ToString("D6"), dataset.outputExt, false, true, true);
+            }
             imageSaver.SaveArray(segmentationTextureArray, instantiated_models.Count, getFullPath()+ "mask/" + fileID.ToString("D6"), dataset.outputExt, false, true);
         }
 
 
-        static Matrix4x4 constructCameraMatrix(int width, int height, float v_fov, Camera mainCamera)
+        // pixel value of the max depth in an exported depth map. BOP: depth in mm = pixel value * depth_scale
+        private static float getDepthPixelMax(ImageSaver.Extension extension)
         {
-            // CALCULATE PROJ MATRIX FROM VERTICAL FOV OF UNITY CAMERA
-            //float aspect_ratio = (float)width / (float)height;
-            //float h_fov = verticalToHorizontalFieldOfView(v_fov, aspect_ratio);
-            //float pi = (float)Math.PI;
-            //float fy = (0.5f * height) / (float)Math.Tan((float)(v_fov * pi / 180.0f / 2.0f));
-            //float fx = (0.5f * width) / (float)Math.Tan((float)(h_fov * pi / 180.0f / 2.0f)); // Unity ensures that fx == fy
-            //float cx = 0.5f * width;
-            //float cy = 0.5f * height;
-
-            // Updated calculation, inverse of CameraParametersHandler.cs code
-            float Fx, Fy, Cx, Cy;
-            float f, pWidth, pHeight, sizeX, sizeY, shiftX, shiftY;
-            f = mainCamera.focalLength;
-            pWidth = mainCamera.pixelWidth;
-            pHeight = mainCamera.pixelHeight;
-            sizeX = mainCamera.sensorSize.x;
-            sizeY = mainCamera.sensorSize.y;
-            shiftX = mainCamera.lensShift.x;
-            shiftY = mainCamera.lensShift.y;
-            Fx = f * pWidth / sizeX;
-            Fy = f * pHeight / sizeY;
-            Cx = (-shiftX * pWidth) + pWidth / 2.0f;
-            Cy = shiftY * pHeight + pHeight / 2.0f;
-
-            UnityEngine.Matrix4x4 cam_K = UnityEngine.Matrix4x4.identity;
-            cam_K[0, 0] = Fx;
-            cam_K[1, 1] = Fy;
-            cam_K[0, 2] = Cx;
-            cam_K[1, 2] = Cy;
-            cam_K[2, 2] = 1.0f;
-
-            return cam_K;
+            switch (extension)
+            {
+                case ImageSaver.Extension.png: return 65535.0f; // 16 bit
+                case ImageSaver.Extension.jpg: return 255.0f;   // 8 bit
+                default: return 1.0f;                           // exr: float, 0-1
+            }
         }
 
         public void exportCameraData(Camera camera, int fileID)
@@ -294,12 +387,12 @@ namespace Assets.Scripts.io.BOP
 
             CameraObject camera_gt = new CameraObject();
             camera_gt.cam_K = new Matrix3x3Object();
-            camera_gt.cam_K.mat = constructCameraMatrix(renderTexture.width, renderTexture.height, camera.fieldOfView, camera);
+            camera_gt.cam_K.mat = GeometryUtils.getIntrinsicsMatrix(camera, renderTexture.width, renderTexture.height);
             camera_gt.cam_R_w2c = new Matrix3x3Object();
             camera_gt.cam_R_w2c.mat = worldToCam;
             camera_gt.cam_t_w2c = new VectorObject();
             camera_gt.cam_t_w2c.vector = GeometryUtils.convertUnityToMm(new UnityEngine.Vector3(worldToCam[0, 3], worldToCam[1, 3], worldToCam[2, 3]));
-            camera_gt.depth_scale = dataset.maxDepthDistance;
+            camera_gt.depth_scale = depthRange / getDepthPixelMax(dataset.depthMapExt);
 
             scene_camera_obj.camera_gt[fileID.ToString()] = camera_gt;
             string text_scene_camera = scene_camera_obj.Serialize().ToString();
@@ -338,7 +431,7 @@ namespace Assets.Scripts.io.BOP
                     if (keypoint.screen_co.x >= 0 && keypoint.screen_co.x < depthText.width
                         && keypoint.screen_co.y >= 0 && keypoint.screen_co.y < depthText.height)
                     {
-                        var depthDistance = GeometryUtils.convertMmToUnity(depthText.GetPixel(keypoint.screen_co.x, keypoint.screen_co.y).linear.r * dataset.maxDepthDistance);
+                        var depthDistance = GeometryUtils.convertMmToUnity(depthText.GetPixel(keypoint.screen_co.x, keypoint.screen_co.y).linear.r * depthRange);
                         float delta = GeometryUtils.convertMmToUnity(0.5f);//use 0.5mm of error margin on visibility check with the depth test
                         keypoint.isVisible = depthDistance - Vector3.Distance(keypointObject.position, camera.transform.position) > -delta && translation.z > 0;
                     }
@@ -391,17 +484,37 @@ namespace Assets.Scripts.io.BOP
 
                 if (!idExportData.exported)
                 {
-                    //TODO fix bug for complex meshes: exportModel(model, outputPath + String.Format("bop/models/{0:000000}.ply", idExportData.id));
+                    if (dataset.exportModels)
+                    {
+                        // bop/train_PBR/<scene>/ -> bop/models/
+                        string modelsDir = Path.GetFullPath(getFullPath() + "../../models/");
+                        ensureDir(modelsDir);
+                        exportModel(model, modelsDir + String.Format("obj_{0:000000}.ply", idExportData.id));
+                    }
                     idExportData.exported = true;
                     obj_name_to_id[model.name] = idExportData;
-                    exportModelId(model.name, idExportData.id, fileID == 1 && model == instantiated_models[0]);
                 }
+                exportModelIdOnce(model.name, idExportData.id);
                 poses.Add(pose);
             }
 
             obj.scene_gt[fileID.ToString()] = poses;
             string text = obj.Serialize().ToString();
             appendToJSON(getFullPath()+ "scene_gt.json", text, fileID == 1);
+        }
+
+        // model names whose id is already in the model_id.json of an output folder. Kept per folder, so every scene
+        // folder (e.g. a new day of the ProductionDayIterator) gets its own complete model_id.json. The ids themselves
+        // (obj_name_to_id) stay the same over all folders.
+        private readonly Dictionary<string, HashSet<string>> modelIdsWrittenPerFolder = new Dictionary<string, HashSet<string>>();
+
+        private void exportModelIdOnce(string modelName, int id)
+        {
+            string folder = getFullPath();
+            if (!modelIdsWrittenPerFolder.TryGetValue(folder, out var written))
+                modelIdsWrittenPerFolder[folder] = written = new HashSet<string>();
+            if (written.Add(modelName))
+                exportModelId(modelName, id, written.Count == 1); // the first id in this folder (re)creates the file
         }
 
         private void exportModelId(string modelName, int id, bool first_element)
@@ -411,34 +524,114 @@ namespace Assets.Scripts.io.BOP
             appendToJSON(getFullPath()+ "model_id.json", n.ToString(), first_element);
         }
 
+        /// <summary>
+        /// Writes all meshes of the model as one PLY in the BOP model frame used by the poses in scene_gt.json:
+        /// relative to the model root (position and rotation, scale applied to the vertices), in mm, with x mirrored
+        /// (see GeometryUtils.getModelViewMatrix). Includes skinned meshes in their current pose.
+        /// </summary>
         public static void exportModel(GameObject model, String filename)
         {
-            MeshFilter[] meshFilters = model.GetComponentsInChildren<MeshFilter>();
-            List<CombineInstance> combine = new List<CombineInstance>();
-            int i = 0;
-            while (i < meshFilters.Length)
-            {
-                for (int j = 0; j < meshFilters[i].mesh.subMeshCount; ++j)
-                {
-                    var instance = new CombineInstance();
-                    instance.subMeshIndex = j;
-                    instance.mesh = meshFilters[i].mesh;
-                    instance.transform = Matrix4x4.identity;
-                    combine.Add(instance);
-                }
+            var positions = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            bool allNormals = true, allUVs = true;
 
-                i++;
+            Matrix4x4 worldToModel = Matrix4x4.TRS(model.transform.position, model.transform.rotation, Vector3.one).inverse;
+            var parts = new List<(Mesh mesh, Matrix4x4 localToWorld, bool temporary)>();
+            foreach (var filter in model.GetComponentsInChildren<MeshFilter>())
+                if (filter.sharedMesh != null)
+                    parts.Add((filter.sharedMesh, filter.transform.localToWorldMatrix, false));
+            foreach (var skinned in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (skinned.sharedMesh == null)
+                    continue;
+                var baked = new Mesh();
+                skinned.BakeMesh(baked); // current pose, in the renderer's local space without its scale
+                parts.Add((baked, skinned.transform.localToWorldMatrix, true));
             }
-            Mesh mesh = new Mesh();
-            mesh.CombineMeshes(combine.ToArray(), false, false);
+
             try
             {
-                PLYExporter.MeshToFile(mesh, filename);
+                foreach (var (mesh, localToWorld, temporary) in parts)
+                {
+                    if (!mesh.isReadable && !Application.isEditor)
+                    {
+                        Debug.LogWarning($"PLY export of {model.name}: mesh {mesh.name} is not readable (enable Read/Write), skipped.");
+                        continue;
+                    }
+                    Matrix4x4 toModel = worldToModel * localToWorld;
+                    Matrix4x4 normalMatrix = toModel.inverse.transpose;
+                    // mirroring x flips the triangle orientation, a mirrored transform (negative scale) flips it back
+                    float determinant = Vector3.Dot(Vector3.Cross(toModel.GetColumn(0), toModel.GetColumn(1)), toModel.GetColumn(2));
+                    bool reverseWinding = determinant >= 0;
+
+                    Vector3[] meshVertices = mesh.vertices; // read once: every access returns a new copy
+                    Vector3[] meshNormals = mesh.normals;
+                    Vector2[] meshUVs = mesh.uv;
+                    bool hasNormals = meshNormals.Length == meshVertices.Length;
+                    bool hasUVs = meshUVs.Length == meshVertices.Length;
+                    allNormals &= hasNormals;
+                    allUVs &= hasUVs;
+
+                    int offset = positions.Count;
+                    for (int v = 0; v < meshVertices.Length; ++v)
+                    {
+                        Vector3 p = toModel.MultiplyPoint3x4(meshVertices[v]);
+                        p.x = -p.x;
+                        positions.Add(GeometryUtils.convertUnityToMm(p));
+                        Vector3 n = hasNormals ? normalMatrix.MultiplyVector(meshNormals[v]).normalized : Vector3.zero;
+                        n.x = -n.x;
+                        normals.Add(n);
+                        uvs.Add(hasUVs ? meshUVs[v] : Vector2.zero);
+                    }
+
+                    for (int subMesh = 0; subMesh < mesh.subMeshCount; ++subMesh)
+                    {
+                        MeshTopology topology = mesh.GetTopology(subMesh);
+                        int[] indices = mesh.GetIndices(subMesh);
+                        if (topology == MeshTopology.Triangles)
+                        {
+                            for (int t = 0; t + 2 < indices.Length; t += 3)
+                                addTriangle(triangles, offset, indices[t], indices[t + 1], indices[t + 2], reverseWinding);
+                        }
+                        else if (topology == MeshTopology.Quads)
+                        {
+                            for (int q = 0; q + 3 < indices.Length; q += 4)
+                            {
+                                addTriangle(triangles, offset, indices[q], indices[q + 1], indices[q + 2], reverseWinding);
+                                addTriangle(triangles, offset, indices[q], indices[q + 2], indices[q + 3], reverseWinding);
+                            }
+                        }
+                        // lines and points have no surface: not exported
+                    }
+                }
+
+                if (positions.Count == 0)
+                {
+                    Debug.LogWarning("PLY export of " + model.name + ": no meshes found.");
+                    return;
+                }
+                // normals / uvs are only written when every part has them, otherwise the file would mix real and empty values
+                PLYExporter.WritePly(filename, positions, allNormals ? normals : null, allUVs ? uvs : null, triangles);
             }
             catch (Exception e)
             {
                 Debug.LogWarning("Failed to export model " + model.name + " to ply format.\n" + e.Message);
             }
+            finally
+            {
+                foreach (var part in parts)
+                    if (part.temporary)
+                        UnityEngine.Object.Destroy(part.mesh);
+            }
+        }
+
+        private static void addTriangle(List<int> triangles, int offset, int a, int b, int c, bool reverseWinding)
+        {
+            triangles.Add(offset + a);
+            triangles.Add(offset + (reverseWinding ? c : b));
+            triangles.Add(offset + (reverseWinding ? b : c));
         }
     }
 }

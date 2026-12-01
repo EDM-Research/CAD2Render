@@ -199,33 +199,11 @@ namespace Assets.Scripts.io.FM
 
         private void exportCameraData(Camera camera, int fileID)
         {
-            double ImageSizeX = camera.targetTexture.width;
-            double ImageSizeY = camera.targetTexture.height;
-            double fovY = camera.fieldOfView;
-            double fovX = Camera.VerticalToHorizontalFieldOfView((float)fovY, (float)ImageSizeX / (float)ImageSizeY);
-
-            double Fx, Fy, Cx, Cy;
-            //Fx = (ImageSizeX / (2 * Math.Tan(fovX * Math.PI / 360)));
-            //Fy = (ImageSizeY / (2 * Math.Tan(fovY * Math.PI / 360)));
-            //Cx = ImageSizeX / 2;
-            //Cy = ImageSizeY / 2;
-
-            double f, pWidth, pHeight, sizeX, sizeY, shiftX, shiftY;
-            f = camera.focalLength;
-            pWidth = camera.pixelWidth;
-            pHeight = camera.pixelHeight;
-            sizeX = camera.sensorSize.x;
-            sizeY = camera.sensorSize.y;
-            shiftX = camera.lensShift.x;
-            shiftY = camera.lensShift.y;
-            Fx = f * pWidth / sizeX;
-            Fy = f * pHeight / sizeY;
-            Cx = (-shiftX * pWidth) + pWidth / 2.0f;
-            Cy = shiftY * pHeight + pHeight / 2.0f;
+            Matrix4x4 intrinsics = GeometryUtils.getIntrinsicsMatrix(camera, camera.targetTexture.width, camera.targetTexture.height);
 
             StreamWriter writer = new StreamWriter(getFullPath() + "camera.txt", false);
-            writer.WriteLine(Fx + ", 0, " + Cx);
-            writer.WriteLine("0, " + Fy + ", " + Cy);
+            writer.WriteLine(intrinsics[0, 0] + ", 0, " + intrinsics[0, 2]);
+            writer.WriteLine("0, " + intrinsics[1, 1] + ", " + intrinsics[1, 2]);
             writer.WriteLine("0, 0, 1");
 
             writer.Flush();
@@ -239,7 +217,7 @@ namespace Assets.Scripts.io.FM
 
         private void exportRenderTexture(RenderTexture renderTexture, int fileID)
         {
-            imageSaver.Save(renderTexture, getFullPath() + "images/" + fileID + "_img", dataset.outputExt, dataset.applyGammaCorrection);
+            imageSaver.Save(renderTexture, getFullPath() + "images/" + fileID + "_img", dataset.outputExt, true);
         }
 
         public void exportObjectColors(List<GameObject> instantiatedModels)

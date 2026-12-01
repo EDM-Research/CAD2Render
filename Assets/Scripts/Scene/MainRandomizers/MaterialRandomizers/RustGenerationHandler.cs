@@ -33,7 +33,7 @@ public class RustGenerationHandler : MaterialRandomizerInterface
     }
 
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialDefect(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         int kernelHandle = rustmapGenerationShader.FindKernel("CSMain");
         rustmapGenerationShader.SetInt("randSeed", rng.IntRange(128, Int32.MaxValue));
@@ -85,6 +85,7 @@ public class RustGenerationHandler : MaterialRandomizerInterface
         rustmapGenerationShader.SetFloat("rustCoMax", dataset.rustCoeficient.y);
         rustmapGenerationShader.SetFloat("sharpness", dataset.sharpness);
         rustmapGenerationShader.SetFloat("defectCutoff", dataset.defectCutoff);
+        rustmapGenerationShader.SetFloat("defectTypeAlpha", FalseColor.DefectAlpha(FalseColor.RegisterDefectType(dataset.name)));
         rustmapGenerationShader.SetInt("nrOfOctaves", (int)dataset.nrOfOctaves);
 
         //execute shader
@@ -114,8 +115,8 @@ public class RustGenerationHandler : MaterialRandomizerInterface
         }
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 }

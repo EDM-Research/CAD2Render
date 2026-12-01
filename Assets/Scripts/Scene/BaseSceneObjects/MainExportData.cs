@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Serialization;
 
 //[System.Serializable]
 //public class Location {
@@ -34,21 +35,26 @@ public class MainExportData : ScriptableObject {
     [Header("Render settings")]
     [Tooltip("Resolution of generated images.")]
     public Vector2Int resolution = new Vector2Int(1024, 1024);
-    [Tooltip("Enable gamma correction. Required to map linear scale rendered texture to gamma scale.")]
-    public bool applyGammaCorrection = true;
     [Tooltip("Stop simumation time when rendering.")]
     public bool stopSimulationTimeCompletly = true;
     [Tooltip("Number of intermediate frames that are renderd before saving the image.")]
     public int numRenderFrames = 50;
     [Tooltip("Number of frames that the scene is renderd on a lower resolution to let newly spawned objects settle.")]
     public int numPhysicsFrames = 50;
+    [Tooltip("Render every image twice: first without defects, then with defects (time is stopped for both). " +
+             "Exporters also get the render without defects, e.g. to check which defects are visible. Doubles the render time.")]
+    [FormerlySerializedAs("renderWithoutDefects")]
+    public bool splitDefectRendering = false;
+
+    [Header("Update intervals")]
+    [Tooltip("Update the randomizers on different intervals, counted per image (file counter).")]
+    public bool separateUpdates = false;
+    [Tooltip("Intervals to update the randomizers (only with Separate Updates).")]
+    public MainRandomizerData.RandomizerUpdateIntervals[] updateIntervals = new MainRandomizerData.RandomizerUpdateIntervals[0];//a dictionary would be better but the unity editor doesnt support this
 
     [Header("Unit settings")]
     [Tooltip("With which value the unity units need to be multiplied to get mm.")]
     [Range(0.001f, 10)]
     public float mmToUnityDistanceScale = 0.01f;
-    [Space(5)]
-    [Tooltip("The max distance the depth in mm texture displays correctly, further away objects wil be sturated. Lower values mean more detailed depth texture")]
-    public float maxDepthDistance = 1000.0f;
 
 }

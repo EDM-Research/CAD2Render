@@ -15,7 +15,7 @@ public class UVScaleHandler : MaterialRandomizerInterface
     }
 
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         Vector4 newScaleOffset = new Vector4(rng.Range(dataset.scaleX[0], dataset.scaleX[1]),
                                        rng.Range(dataset.scaleY[0], dataset.scaleY[1]), 
@@ -44,5 +44,10 @@ public class UVScaleHandler : MaterialRandomizerInterface
                 break;
 
         }
+    }
+
+    public override ScriptableObject[] getDataset()
+    {
+        return new ScriptableObject[] { dataset };
     }
 }

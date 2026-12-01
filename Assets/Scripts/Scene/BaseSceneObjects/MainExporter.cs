@@ -5,6 +5,9 @@ using UnityEngine.Rendering;
 using Assets.Scripts.io.FM;
 using Assets.Scripts.io;
 using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 
 public class MainExporter : MonoBehaviour
 {
@@ -48,6 +51,10 @@ public class MainExporter : MonoBehaviour
 
     private int currentFrame = -2;
     public int fileCounter { get; private set; }
+
+    // runtime copies of dataset settings that are adjusted at start, so the dataset asset is never changed by running the scene
+    private int numberOfImages;
+    private Vector2Int resolution;
     public bool capturing { get; set; } = false;
 
     public ExportDatasetInterface[] exporters { get; private set; }
@@ -57,6 +64,11 @@ public class MainExporter : MonoBehaviour
     public event Action endOfDatasetGeneration;
     public event Action renderStart;
     public event Action renderEnd;
+    // end of the render without defects, only has subscribers with dataset.splitDefectRendering (they save the image without defects)
+    public event Action renderWithoutDefectsEnd;
+
+    // Set in Awake from dataset.splitDefectRendering
+    private bool stopTimeWhenRendering = true;                     // both renders of a split render must show the same scene
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
@@ -80,14 +92,24 @@ public class MainExporter : MonoBehaviour
             if (!exporter.enabled) continue;
 
             exporter.setup(mainCamera, bakingCamera, dataset.outputPath, dataset.sceneId);
-            renderStart += () => { exporter.onRenderStart(bakingCamera, fileCounter); };
-            renderEnd += () => { StartCoroutine(exporter.exportFrame(randomizer.getExportObjects(), bakingCamera, fileCounter)); };
+            renderStart += () => { exporter.onRenderStart(mainCamera, fileCounter); };
+            renderEnd += () => { StartCoroutine(exporter.exportFrame(randomizer.getExportObjects(), mainCamera, fileCounter)); };
+        }
+
+        // Split defect rendering: render without defects and save it (Update adds the defects the next frame and renders again)
+        stopTimeWhenRendering = dataset.stopSimulationTimeCompletly;
+        if (dataset.splitDefectRendering)
+        {
+            stopTimeWhenRendering = true;
+            foreach (ExportDatasetInterface exporter in exporters)
+                if (exporter.enabled)
+                    renderWithoutDefectsEnd += () => { StartCoroutine(exporter.exportFrameWithoutDefects(mainCamera, fileCounter)); };
         }
 
         var sceneIterator = this.GetComponent<SceneIteratorInterface>();
         if (sceneIterator != null && sceneIterator.enabled)
         {
-            dataset.numberOfImages = -1;
+            numberOfImages = -1; // the scene iterator decides when the dataset ends
             sceneIterator.NewSceneLoaded += () => { fileCounter = 0; };
             foreach (var exporter in exporters)
                 sceneIterator.NewSceneLoaded += exporter.incrementSceneId;
@@ -98,6 +120,99 @@ public class MainExporter : MonoBehaviour
         }
     }
 
+    // With split defect rendering both material phases must run for every image (interval 1): materials that are
+    // kept from an earlier image still carry its defects (defects are painted into the material textures).
+    private void warnSplitDefectRenderingIntervals()
+    {
+        if (!dataset.splitDefectRendering || !dataset.separateUpdates)
+            return;
+        foreach (var phase in new[] { MainRandomizerData.RandomizerTypes.MaterialBase, MainRandomizerData.RandomizerTypes.MaterialDefect })
+        {
+            var interval = getPhaseInterval(phase, dataset.updateIntervals);
+            if (interval != null && interval.interval > 1) // with interval 1 the offset makes no difference
+                Debug.LogWarning($"Split defect rendering with separate updates: the {phase} phase follows the {interval.randomizerType} interval " +
+                                 $"(interval {interval.interval}), but it needs to run for every image (interval 1). " +
+                                 "The current settings can lead to unspecified behaviour.", this);
+        }
+    }
+
+    // The phases (update types) of an image, in order: the objects spawn before anything works on them, the defects come last.
+    // Within a phase the randomizers run in the order of the hierarchy.
+    public static IReadOnlyList<MainRandomizerData.RandomizerTypes> phases { get { return phaseOrder; } }
+    private static readonly MainRandomizerData.RandomizerTypes[] phaseOrder =
+    {
+        MainRandomizerData.RandomizerTypes.Object,
+        MainRandomizerData.RandomizerTypes.View,
+        MainRandomizerData.RandomizerTypes.Light,
+        MainRandomizerData.RandomizerTypes.Default,
+        MainRandomizerData.RandomizerTypes.MaterialBase,
+        MainRandomizerData.RandomizerTypes.MaterialDefect,
+    };
+
+    // filter for runActivePhases
+    private static readonly MainRandomizerData.RandomizerTypes[] defectPhase = { MainRandomizerData.RandomizerTypes.MaterialDefect };
+
+    // Run the phases that are active for image fileCounter (getActivePhases, the intervals only with separate updates), in phaseOrder.
+    // skipFilter true: the phases in filter are skipped (no filter: all active phases). false: only the phases in filter run.
+    private void runActivePhases(MainRandomizerData.RandomizerTypes[] filter = null, bool skipFilter = true)
+    {
+        // only read, the dataset asset is never changed
+        var updateIntervals = dataset.separateUpdates ? dataset.updateIntervals : null;
+        var phases = getActivePhases(updateIntervals).Where(phase => (filter != null && filter.Contains(phase)) != skipFilter).ToList();
+        runRandomizePhases(phases);
+    }
+
+    // Randomize these phases now, in phaseOrder, without checking the update intervals (e.g. from the GUI).
+    // Call randomizer.beginUpdate / endUpdate around it for a new image.
+    public void runRandomizePhases(IEnumerable<MainRandomizerData.RandomizerTypes> phases)
+    {
+        foreach (var phase in phaseOrder)
+            if (phases.Contains(phase))
+                randomizer.Randomize(phase);
+    }
+
+    // The phases that are active for image fileCounter, in phaseOrder. A phase uses its own update interval; without one
+    // MaterialBase and MaterialDefect use the Material interval, and then (like the others) the Default interval.
+    // Without an interval at all, or without a list (no separate updates), the phase is active.
+    private List<MainRandomizerData.RandomizerTypes> getActivePhases(MainRandomizerData.RandomizerUpdateIntervals[] updateIntervals)
+    {
+        uint image = (uint)Math.Max(0, fileCounter);
+        var activePhases = new List<MainRandomizerData.RandomizerTypes>();
+        foreach (var phase in phaseOrder)
+        {
+            var interval = getPhaseInterval(phase, updateIntervals);
+            if (interval == null || isDue(interval, image))
+                activePhases.Add(phase);
+        }
+        return activePhases;
+    }
+
+    // The interval a phase follows: its own, for MaterialBase and MaterialDefect then the Material one, then the Default one.
+    // Null when there is none (or no list): the phase runs for every image.
+    private static MainRandomizerData.RandomizerUpdateIntervals getPhaseInterval(MainRandomizerData.RandomizerTypes phase, MainRandomizerData.RandomizerUpdateIntervals[] updateIntervals)
+    {
+        if (updateIntervals == null)
+            return null;
+        var interval = getInterval(phase, updateIntervals);
+        if (interval == null && (phase == MainRandomizerData.RandomizerTypes.MaterialBase || phase == MainRandomizerData.RandomizerTypes.MaterialDefect))
+            interval = getInterval(MainRandomizerData.RandomizerTypes.Material, updateIntervals);
+        return interval ?? getInterval(MainRandomizerData.RandomizerTypes.Default, updateIntervals);
+    }
+
+    // The interval of exactly this type, null when there is none
+    private static MainRandomizerData.RandomizerUpdateIntervals getInterval(MainRandomizerData.RandomizerTypes type, MainRandomizerData.RandomizerUpdateIntervals[] updateIntervals)
+    {
+        foreach (var updateInterval in updateIntervals)
+            if (updateInterval.randomizerType == type)
+                return updateInterval;
+        return null;
+    }
+
+    private static bool isDue(MainRandomizerData.RandomizerUpdateIntervals updateInterval, uint image)
+    {
+        return (image + updateInterval.offset) % Math.Max(updateInterval.interval, 1) == 0;
+    }
+
     private bool checkDatasetSettings()
     {
         if (dataset == null)
@@ -106,12 +221,28 @@ public class MainExporter : MonoBehaviour
             return false;
         }
 
-        if (dataset.resolution.x <= 0)
-            dataset.resolution.x = 1024;
-        if (dataset.resolution.y <= 0)
-            dataset.resolution.y = 1024;
+        numberOfImages = dataset.numberOfImages;
+        resolution = dataset.resolution;
+        if (resolution.x <= 0)
+            resolution.x = 1024;
+        if (resolution.y <= 0)
+            resolution.y = 1024;
+
+        warnSplitDefectRenderingIntervals();
 
         return true;
+    }
+
+    // The masks are rendered by the baking camera, which must see exactly what the main camera sees. It has no target texture
+    // (so its own aspect is that of the Game window) and the randomizers only change the main camera, so copy the projection
+    // every frame, after the randomizers.
+    void LateUpdate()
+    {
+        if (_bakingCamera == null)
+            return;
+        _bakingCamera.nearClipPlane = mainCamera.nearClipPlane;
+        _bakingCamera.farClipPlane = mainCamera.farClipPlane;
+        _bakingCamera.projectionMatrix = mainCamera.projectionMatrix;
     }
 
     // Update is called once per frame
@@ -120,23 +251,38 @@ public class MainExporter : MonoBehaviour
         if (currentFrame == -2)
         {
             currentFrame = 0;
-            randomizer.Randomize();
+
+            randomizer.beginUpdate();
+            runActivePhases();
         }
 
         if (capturing)
         {
-            if (currentFrame == 0)
+            // randomize (without the defect phase) -> physics -> render -> defect phase -> render -> export.
+            // With split defect rendering the first render is saved without defects (renderWithoutDefectsEnd, the frame
+            // before addDefectsFrame) and the defect phase runs after it; otherwise it runs right after the render start.
+            int startRandomizationFrame = 0;
+            int renderStartFrame = dataset.numPhysicsFrames;
+            int addDefectsFrame = renderStartFrame + 1;
+            if (dataset.splitDefectRendering)
+                addDefectsFrame += dataset.numRenderFrames;
+            int renderEndFrame = addDefectsFrame + dataset.numRenderFrames;
+
+            if (currentFrame == startRandomizationFrame)
             {
+                randomizer.beginUpdate();
+                runActivePhases(defectPhase, skipFilter: true);
+
                 Time.timeScale = 10.0f;
                 mainCamera.enabled = false;
             }
-            if (currentFrame == dataset.numPhysicsFrames)
+            if (currentFrame == renderStartFrame)
             {
                 renderStart.Invoke();
 
-                Time.timeScale = dataset.stopSimulationTimeCompletly ? 0.0f : 1.0f;
+                Time.timeScale = stopTimeWhenRendering ? 0.0f : 1.0f;
                 mainCamera.enabled = true;
-                
+
                 PathTracing raytraceSettings;
                 MainRandomizer.raytracingSettings.profile.TryGet<PathTracing>(out raytraceSettings);
                 if (raytraceSettings != null)
@@ -146,20 +292,24 @@ public class MainExporter : MonoBehaviour
                 }
 
             }
-            if (currentFrame == dataset.numRenderFrames + dataset.numPhysicsFrames)
+            if(currentFrame == addDefectsFrame -1)
+                renderWithoutDefectsEnd?.Invoke();
+            if (currentFrame == addDefectsFrame)
+                runActivePhases(defectPhase, skipFilter: false);
+            if (currentFrame == renderEndFrame)
             {
                 renderEnd.Invoke();
                 fileCounter++;
 
             }
-            else if (currentFrame > dataset.numRenderFrames + dataset.numPhysicsFrames) // update randomize the frame after the save frame to make sure save is completed correctly
+            else if (currentFrame > renderEndFrame) // update randomize the frame after the save frame to make sure save is completed correctly
             {
-                randomizer.Randomize();
+                randomizer.endUpdate();
                 currentFrame = 0;
                 mainCamera.enabled = false;
                 return;//dont start frame counter on 1
             }
-            if(fileCounter == dataset.numberOfImages)
+            if(fileCounter == numberOfImages)
             {
                 capturing = false;
                 endOfDatasetGeneration.Invoke();
@@ -174,9 +324,10 @@ public class MainExporter : MonoBehaviour
         }
 
     }
+
     private void setupRenderTextures()
     {
-        renderTexture = new RenderTexture(dataset.resolution.x, dataset.resolution.y, 24);
+        renderTexture = new RenderTexture(resolution.x, resolution.y, 24);
 
         if (mainCamera != null)
         {

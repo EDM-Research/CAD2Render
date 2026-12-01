@@ -24,7 +24,7 @@ public class MaterialModelRandomizeHandler : MaterialRandomizerInterface
             Debug.LogWarning("No materials found in " + dataset.materialsPath);
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         if (materials.Length == 0)
             return;
@@ -33,8 +33,8 @@ public class MaterialModelRandomizeHandler : MaterialRandomizerInterface
         textures.rend.materials = temp;
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 }

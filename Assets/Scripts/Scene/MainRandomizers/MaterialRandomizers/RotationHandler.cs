@@ -20,7 +20,7 @@ public class RotationHandler : MaterialRandomizerInterface
     }
 
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         Quaternion nextRoation = Quaternion.Euler(rng.Angle(dataset.rotation_X.x, dataset.rotation_X.y), 
                                                     rng.Angle(dataset.rotation_Y.x, dataset.rotation_Y.y),
@@ -28,5 +28,10 @@ public class RotationHandler : MaterialRandomizerInterface
         
         this.gameObject.transform.rotation *= Quaternion.Inverse(previousRotation) * nextRoation;
         previousRotation = nextRoation;
+    }
+
+    public override ScriptableObject[] getDataset()
+    {
+        return new ScriptableObject[] { dataset };
     }
 }

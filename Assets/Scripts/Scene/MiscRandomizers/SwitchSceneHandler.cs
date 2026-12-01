@@ -13,7 +13,7 @@ public class SwitchSceneHandler : RandomizerInterface
         RandomizerInterface.CloneDataset(ref dataset);
     }
 
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         SceneManager.LoadSceneAsync(dataset.scenePath);//make sure it is not a child of the main randomizer
     }
@@ -23,8 +23,8 @@ public class SwitchSceneHandler : RandomizerInterface
         if(dataset != null && dataset.scenePath != "")
             this.LinkGui();
     }
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 }

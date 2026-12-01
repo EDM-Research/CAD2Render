@@ -12,6 +12,19 @@ RWTexture2DArray<float> ResultDefect;
 
 StructuredBuffer<float3> FalseColors;
 
+// Defect map alpha byte (see FalseColor.DefectAlpha): bit 7 = 1 no defect / 0 defect, bit 6 reserved, bits 0-5 = defect type id.
+// Exported defect mask value (8 bit): 0 = no defect, otherwise 255 - defect type id (see defect_types.json).
+//   Bit 7 = defect, bit 6 = second flag (always set for now), bits 0-5 = 63 - id.
+//   So the first registered type is 254, the second 253, ... ; a defect without type (id 0, "unknown") is 255.
+float defectMaskValue(float alpha)
+{
+    uint alphaByte = (uint) round(saturate(alpha) * 255.0);
+    if (alphaByte >= 128)
+        return 0.0f;
+    uint typeId = alphaByte & 63u;
+    return (255u - typeId) / 255.0f;
+}
+
 
 [numthreads(8,8,1)]
 void CSMain (uint3 id : SV_DispatchThreadID)
@@ -25,8 +38,7 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     float3 colorDif = segmentationTexture[id.xy].rgb - FalseColors[id.z].rgb;
     ResultSegmentation[id.xyz] = step(dot(colorDif, colorDif), 0.0001f); //black if colors differ to much white otherwise
     //if collors match = step(dot(colorDif, colorDif), 0.005f)
-    //defects are stored in the alpha channel as transparent so 1 - alpha is used to display a defect as 1
-    float defectVisib = 1 - segmentationTexture[id.xy].a;
-    ResultDefectVisib[id.xyz] = step(dot(colorDif, colorDif), 0.005f) * defectVisib;
-    ResultDefect[id.xyz] = 1 - segmentationTextureArray[id.xyz].a;
+    //defects are stored in the alpha channel: the pixel value of the defect masks is the defect type id
+    ResultDefectVisib[id.xyz] = step(dot(colorDif, colorDif), 0.005f) * defectMaskValue(segmentationTexture[id.xy].a);
+    ResultDefect[id.xyz] = defectMaskValue(segmentationTextureArray[id.xyz].a);
 }

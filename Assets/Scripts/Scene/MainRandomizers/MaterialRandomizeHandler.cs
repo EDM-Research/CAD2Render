@@ -26,6 +26,17 @@ public class MaterialRandomizeHandler : RandomizerInterface
         linkedMaterialRandomizers = GetComponentsInChildren<MaterialRandomizerInterface>();
     }
 
+    // under its button in the GUI: only new materials, only defects, or only the instance step
+    protected override (string text, string tooltip, MainRandomizerData.RandomizerTypes phase)[] guiPhaseButtons()
+    {
+        return new[]
+        {
+            ("Instance", "The instance step (Object phase).", MainRandomizerData.RandomizerTypes.Object),
+            ("Base", "New materials (MaterialBase).", MainRandomizerData.RandomizerTypes.MaterialBase),
+            ("Defect", "Defects on the current materials, on top of defects that are already there (MaterialDefect).", MainRandomizerData.RandomizerTypes.MaterialDefect),
+        };
+    }
+
     public void initialize(ref List<GameObject> instantiatedModels)
     {
         if(instantiatedModels != null)
@@ -37,6 +48,8 @@ public class MaterialRandomizeHandler : RandomizerInterface
         }
     }
 
+    // Override to skip the randomizers of this handler for some materials of the spawned instances
+    protected virtual bool useLinkedRandomizers(Renderer rend, int materialIndex) { return true; }
     public MaterialTextures getTextures(int index)
     {
         if (index < materialTextureTable.Count && materialTextureTable[index].isActive)
@@ -45,7 +58,14 @@ public class MaterialRandomizeHandler : RandomizerInterface
             return null;
     }
 
-    public void RandomizeInstances(ref RandomNumberGenerator rng)
+    // No randomized materials this image (e.g. objects respawned with their prefab materials): getTextures returns nothing
+    public void clearActiveTextures()
+    {
+        foreach (MaterialTextures currentTexture in materialTextureTable)
+            currentTexture.isActive = false;
+    }
+
+    public void randomizeObjectPass(ref RandomNumberGenerator rng)
     {
         foreach (GameObject instance in subjectInstances)
         {
@@ -69,8 +89,13 @@ public class MaterialRandomizeHandler : RandomizerInterface
             }
         }
     }
-    public void RandomizeMaterials(ref RandomNumberGenerator rng)
+    // updateType: MaterialBase (new materials) or MaterialDefect (defects on the current materials)
+    private void randomizeMaterialPass(ref RandomNumberGenerator rng, MainRandomizerData.RandomizerTypes updateType)
     {
+        bool defects = updateType == MainRandomizerData.RandomizerTypes.MaterialDefect;
+        if (!defects)
+            clearActiveTextures();
+
         int index = 0;
         foreach (GameObject instance in subjectInstances)
         {
@@ -82,14 +107,23 @@ public class MaterialRandomizeHandler : RandomizerInterface
             else
                 combinedMaterialRandomizers = linkedMaterialRandomizers;
 
-            foreach (MaterialTextures currentTexture in materialTextureTable)
-                currentTexture.isActive = false;
             foreach (Renderer rend in instance.GetComponentsInChildren<Renderer>())
             {
                 for (int materialIndex = 0; materialIndex < rend.materials.Length; ++materialIndex)
                 {
+                    if (defects)
+                    {
+                        //continue on the textures of the last material part, do not reset them. Only materials of the
+                        //current objects are active (respawned objects without new materials are not), the others get no defects
+                        if (index >= materialTextureTable.Count || !materialTextureTable[index].isActive
+                            || materialTextureTable[index].rend != rend || materialTextureTable[index].materialIndex != materialIndex)
+                        {
+                            ++index;
+                            continue;
+                        }
+                    }
                     //Reuse the MaterialTextures objects to limit the amount of textures that need to be created and destroyed
-                    if (index < materialTextureTable.Count) { 
+                    else if (index < materialTextureTable.Count) {
                         materialTextureTable[index].UpdateLinkedRenderer(rend, materialIndex);
                         materialTextureTable[index].isActive = true;
                     }
@@ -98,14 +132,14 @@ public class MaterialRandomizeHandler : RandomizerInterface
 
                     //Combine material randomizers linked to the instance and the randomizer (unless ransomizer and instance are the same)
                     if (instance != this.gameObject)
-                        combinedMaterialRandomizers = linkedMaterialRandomizers.Concat(rend.gameObject.GetComponentsInParent<MaterialRandomizerInterface>()).ToArray();
+                        combinedMaterialRandomizers = (useLinkedRandomizers(rend, materialIndex) ? linkedMaterialRandomizers : new MaterialRandomizerInterface[0]).Concat(rend.gameObject.GetComponentsInParent<MaterialRandomizerInterface>()).ToArray();
                     else
                         combinedMaterialRandomizers = rend.gameObject.GetComponentsInParent<MaterialRandomizerInterface>();//linkedMaterialRandomizers contain all randomizers from the children but only parent randomizers need to be used
 
-                    //Run all RandomizeSingleMaterial functions
+                    //Run all randomizers, each runs its part for this update type
                     foreach (MaterialRandomizerInterface randomizer in combinedMaterialRandomizers.OrderByDescending(o => o.getPriority()))
                         if (randomizer.isActiveAndEnabled)
-                            randomizer.RandomizeSingleMaterial(materialTextureTable[index], ref rng);
+                            randomizer.RandomizeMaterial(materialTextureTable[index], ref rng, updateType);
 
                     //Submit the changes done by the randomizers to the GPU
                     materialTextureTable[index].linkpropertyBlock();
@@ -115,18 +149,44 @@ public class MaterialRandomizeHandler : RandomizerInterface
         }
     }
 
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    // Phases: Object (the instance step), MaterialBase (new materials) and MaterialDefect (defects on the materials of the
+    // current objects, on top of earlier defects). The exporter runs MaterialBase before MaterialDefect (with split defect
+    // rendering MaterialDefect after the render without defects). With an object randomizer on the same GameObject, that one
+    // disables this randomizer and passes these phases on (Object after the respawn).
+    // Other phases go to the base class: the Material phase (the main GUI button) runs Randomize below.
+    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator, MainRandomizerData.RandomizerTypes phase)
     {
         if (subjectInstances == null)
             initialize(ref subjectInstances);
-        RandomizeInstances(ref rng);
-        RandomizeMaterials(ref rng);
+
+        if (phase == MainRandomizerData.RandomizerTypes.Object)
+            randomizeObjectPass(ref rng);
+        else if (phase == MainRandomizerData.RandomizerTypes.MaterialBase 
+              || phase == MainRandomizerData.RandomizerTypes.MaterialDefect)
+            randomizeMaterialPass(ref rng, phase);
+        else if(phase == MainRandomizerData.RandomizerTypes.Material)
+            Randomize(ref rng, sceneIterator); //GUI call
+
         resetFrameAccumulation();
     }
 
-    public override ScriptableObject getDataset()
+    // Material phase (e.g. the button of this randomizer in the GUI): new materials and defects
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
-        return dataset;
+        if (subjectInstances == null)
+            initialize(ref subjectInstances);
+
+        randomizeObjectPass(ref rng);
+        randomizeMaterialPass(ref rng, MainRandomizerData.RandomizerTypes.MaterialBase);
+        randomizeMaterialPass(ref rng, MainRandomizerData.RandomizerTypes.MaterialDefect);
+
+        resetFrameAccumulation();
+    }
+
+
+    public override ScriptableObject[] getDataset()
+    {
+        return new ScriptableObject[] { dataset };
     }
 
     [System.Obsolete]

@@ -15,14 +15,36 @@ public class HSVOffsetHandler : MaterialRandomizerInterface
         RandomizerInterface.CloneDataset(ref dataset);
     }
 
-    private Color generateRandomcolor(ref RandomNumberGenerator rng, Color baseColor)
+    // Only the first property the material has is changed. _Color is last: HDRP/Lit also has it, but does not render with it
+    // (and the defect randomizers use it as fill color when there is no color map).
+    private static readonly string[] colorProperties = {
+        "baseColorFactor", // glTF shaders
+        "_BaseColor",      // HDRP/Lit
+        "_ColorTint", "_PaintColor", "_Color", // custom shader graphs
+    };
+
+    private Vector3 generateRandomOffset(ref RandomNumberGenerator rng)
+    {
+        float H = rng.Range(-dataset.H_maxOffset, +dataset.H_maxOffset);
+        float S = rng.Range(-dataset.S_maxOffset, +dataset.S_maxOffset);
+        float V = rng.Range(-dataset.V_maxOffset, +dataset.V_maxOffset);
+        return new Vector3(H, S, V);
+    }
+
+    private static void applyOffset(MaterialTextures textures, string property, Vector3 offset)
+    {
+        Color color = textures.GetCurrentLinkedColor(property);
+        textures.newProperties.SetColor(property, offsetColor(color, offset));
+    }
+
+    private static Color offsetColor(Color baseColor, Vector3 offset)
     {
         float H, S, V;
         Color.RGBToHSV(baseColor, out H, out S, out V);
 
-        H = H * 360.0f + rng.Range(-dataset.H_maxOffset, +dataset.H_maxOffset);
-        S = S * 100.0f + rng.Range(-dataset.S_maxOffset, +dataset.S_maxOffset);
-        V = V * 100.0f + rng.Range(-dataset.V_maxOffset, +dataset.V_maxOffset);
+        H = H * 360.0f + offset.x;
+        S = S * 100.0f + offset.y;
+        V = V * 100.0f + offset.z;
 
         if (H < 0.0f)
             H = H + 360.0f;
@@ -33,46 +55,36 @@ public class HSVOffsetHandler : MaterialRandomizerInterface
         V = Mathf.Min(V, 100.0f);
         V = Mathf.Max(V, 0.0f);
 
-        return Color.HSVToRGB(H / 360.0f, S / 100.0f, V / 100.0f);
+        Color result = Color.HSVToRGB(H / 360.0f, S / 100.0f, V / 100.0f);
+        result.a = baseColor.a; // HSVToRGB always returns alpha 1
+        return result;
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
-        Color initialColor = Color.white;
-        switch (textures.rend.material.shader.name)
+        // one offset per material, so all layers of a LayeredLit material shift together
+        Vector3 offset = generateRandomOffset(ref rng);
+        Material material = textures.rend.materials[textures.materialIndex];
+
+        if (material.shader.name == "HDRP/LayeredLit")
         {
-            //     color = textures.GetCurrentLinkedColor("_PaintColor");
-            //     color = textures.GetCurrentLinkedColor("_ColorTint");
-            //     color = textures.GetCurrentLinkedColor("_Color");
-            case "":
-                initialColor = textures.GetCurrentLinkedColor("baseColorFactor");
-                break;
-            case "HDRP/Lit":
-            default:
-                initialColor = textures.GetCurrentLinkedColor("_BaseColor");
-                break;
+            // the layers made by ConvertToLayeredLit: the base and the defect layer
+            applyOffset(textures, "_BaseColor0", offset);
+            applyOffset(textures, "_BaseColor1", offset);
+            return;
         }
 
-        // generate a random color based on min and max hsv values
-        Color randomColor = generateRandomcolor(ref rng, initialColor);
-
-        switch (textures.rend.material.shader.name)
-        {
-            case "":
-                textures.newProperties.SetColor("baseColorFactor", randomColor);//glb shader
-                break;
-            case "HDRP/Lit":
-            default:
-                //textures.newProperties.SetColor("_BaseColor", randomColor);//lit shader (recomended)
-                textures.newProperties.SetColor("_Color", randomColor);
-                textures.newProperties.SetColor("_ColorTint", randomColor);
-                textures.newProperties.SetColor("_PaintColor", randomColor);
-                break;
-        }
+        foreach (string property in colorProperties)
+            if (material.HasColor(property))
+            {
+                applyOffset(textures, property, offset);
+                return;
+            }
+        Debug.LogWarning("HSV offset: shader " + material.shader.name + " of material " + material.name + " has no supported color property.");
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 }

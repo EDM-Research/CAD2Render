@@ -23,7 +23,7 @@ public class ManufacturingLinesHandler : MaterialRandomizerInterface
         LineTextureGenerationShader = MyResourceManager.loadComputeShader("LineTextureGenerator");
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         var ColorTexture = textures.ensureExistence(MaterialTextures.MapTypes.colorMap, textures.GetCurrentLinkedColor("_Color"));
         int texSizeX = ColorTexture.width;
@@ -63,8 +63,8 @@ public class ManufacturingLinesHandler : MaterialRandomizerInterface
         }
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 }

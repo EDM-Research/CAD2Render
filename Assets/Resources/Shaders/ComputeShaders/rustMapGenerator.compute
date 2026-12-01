@@ -28,6 +28,7 @@ float rustCoMin;
 float rustCoMax;
 uint nrOfOctaves; //higher number means more detail in simplex noise
 float defectCutoff;
+float defectTypeAlpha; // alpha of a defect pixel: defect type id / 255 (bit 7 = 0 means defect)
 float sharpness;
 
 
@@ -103,7 +104,8 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     
     // 1 = no defect; 0 = defect
     float4 defectMapValue = DefectMapInOut[id.xy];
-    defectMapValue.a = defectMapValue.a * (1 - stepRustValue);
+    if (stepRustValue > 0.5)
+        defectMapValue.a = defectTypeAlpha;
     DefectMapInOut[id.xy] = defectMapValue;
     
     #if changeMaskMap 

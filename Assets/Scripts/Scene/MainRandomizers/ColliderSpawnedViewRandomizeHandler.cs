@@ -44,7 +44,7 @@ public class ColliderSpawnedViewRandomizeHandler : RandomizerInterface
             spawnZoneCollider.isTrigger = true;
     }
 
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         this.rng = rng;
 
@@ -83,8 +83,8 @@ public class ColliderSpawnedViewRandomizeHandler : RandomizerInterface
         );
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 }

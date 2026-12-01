@@ -20,7 +20,7 @@ public class ExportParametersHandler : MaterialRandomizerInterface
         instance.tag = "ExportInstanceInfo";
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         var parent = textures.rend.gameObject.GetComponentInParent<FalseColor>();
         if(parent == null)

@@ -59,13 +59,8 @@ public class ViewTrajectory : RandomizerInterface
 	}
 
 
-	public override ScriptableObject getDataset()
-    {
-        return null;
-    }
-
     int i = 0;
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         mainCamera.transform.position = scanPoses[i%scanPoses.Count];
         i++;

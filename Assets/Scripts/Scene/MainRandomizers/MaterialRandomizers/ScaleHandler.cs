@@ -55,10 +55,15 @@ public class ScaleHandler : MaterialRandomizerInterface
         RandomizeScale(instance, ref rng);
     }
 
-    public override void RandomizeSingleMaterial(MaterialTextures textures, ref RandomNumberGenerator rng)
+    protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
         if(dataset.applyOnInstance)
             return;
         RandomizeScale(textures.rend.gameObject, ref rng);
+    }
+
+    public override ScriptableObject[] getDataset()
+    {
+        return new ScriptableObject[] { dataset };
     }
 }

@@ -34,6 +34,7 @@ public class MaterialTextures
         _resolution.x = Math.Max(0, resolution.x);
         _resolution.y = Math.Max(0, resolution.y);
         UpdateLinkedRenderer(rend, materialIndex);
+        isActive = true; // a new entry is created for a renderer of the current randomization
     }
     public void UpdateLinkedRenderer(Renderer rend, int materialIndex)
     {
@@ -176,13 +177,24 @@ public class MaterialTextures
         {
             falseColor.falseColorTex = get(MapTypes.defectMap);
             Vector4 scaleOffsetVector;
-            if (rend.material.shader.name == "HDRP/LayeredLit")
+            // the defect map follows the mapping of the layer mask (LayeredLit) or the base map (Lit)
+            Material material = rend.sharedMaterials[materialIndex];
+            string uvProperty;
+            if (material.shader.name == "HDRP/LayeredLit")
+            {
                 scaleOffsetVector = GetCurrentLinkedVector($"_BaseColorMap{this.GetCurrentLinkedInt("_LayerCount") - 1}_ST");
+                uvProperty = "_UVBlendMask";
+            }
             else
+            {
                 scaleOffsetVector = GetCurrentLinkedVector("_BaseColorMap_ST");
+                uvProperty = "_UVBase";
+            }
             if (scaleOffsetVector == new Vector4(0, 0, 0, 0))
                 scaleOffsetVector = new Vector4(1, 1, 0, 0);
             falseColor.scaleOffset = scaleOffsetVector;
+            int uvSet = material.HasFloat(uvProperty) ? Mathf.RoundToInt(material.GetFloat(uvProperty)) : 0;
+            falseColor.uvSet = uvSet >= 0 && uvSet <= 3 ? uvSet : 0; // planar/triplanar are not supported
             falseColor.ApplyFalseColorProperties(newProperties);
         }
 
@@ -210,6 +222,8 @@ public class MaterialTextures
             destination.Create();
         }
 
+        if (source == destination)
+            return; // already holds this texture (e.g. ensureExistence on a map an earlier randomizer created), a blit onto itself is undefined
         if (source != null)
         {
             //Graphics.Blit(source, destination, new Vector2(((float)resolutionX) / source.width, ((float)resolutionY) / source.height), new Vector2(0, 0)); scale works difrent then expected.  source is automaticly scaled to output texture, and then the scale is applied

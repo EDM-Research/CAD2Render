@@ -38,7 +38,7 @@ public class ViewRandomizeHandler : RandomizerInterface
     }
 
     //int i = 0;
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         if (dataset.importFromSceneIterator && sceneIterator == null)
             Debug.LogWarning("Import camera pose from scene iterator is enabled but the scene iterator == null");
@@ -66,9 +66,9 @@ public class ViewRandomizeHandler : RandomizerInterface
         resetFrameAccumulation();
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return dataset;
+        return new ScriptableObject[] { dataset };
     }
 
 }

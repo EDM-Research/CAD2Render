@@ -27,12 +27,12 @@ public abstract class LightSpawnRandomizeHandler : RandomizerInterface
         ClearLights();
     }
 
-    public override ScriptableObject getDataset()
+    public override ScriptableObject[] getDataset()
     {
-        return SpawnData;
+        return new ScriptableObject[] { SpawnData };
     }
 
-    public override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator = null)
+    protected override void Randomize(ref RandomNumberGenerator rng, SceneIteratorInterface sceneIterator)
     {
         ClearLights();
 
