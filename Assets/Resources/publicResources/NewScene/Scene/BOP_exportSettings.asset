@@ -14,11 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   outputExt: 0
   exportRender: 1
+  exportRenderWithoutDefects: 1
   exportSegmentationMasks: 1
   maxSegmentationObjects: 20
   exportCameraData: 1
   exportObjectData: 1
+  exportModels: 1
   exportKeypoints: 0
   exportDepth: 1
   depthMapExt: 0
   maxDepthDistance: 1000
+  visibilityShiftTolerance: 1
+  visibilityPixelThreshold: 4
+  visibilityScoreThreshold: 10
+  visibilityScoreCap: 8
+  visibilityGroupDilate: 4
+  visibilityDiffErode: 0
+  exportDefectVisibilityScores: 1

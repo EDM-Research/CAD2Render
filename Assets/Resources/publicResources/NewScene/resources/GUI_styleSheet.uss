@@ -162,3 +162,44 @@
     margin: 5px;
     margin-top: 2px;
 }
+
+/* phase checkboxes under the Randomize button: two equal columns */
+.phaseToggle {
+    width: 50%;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+/* the panel centers its text, keep the checkbox texts next to their box */
+.phaseToggle .unity-toggle__text {
+    -unity-text-align: middle-left;
+}
+
+/* randomizer button with a second row of smaller, equally wide phase buttons (the material randomizers: Base, Defect, Instance) */
+.randomizerButtonGroup {
+    flex-direction: column;
+}
+
+/* the main button, close to its phase buttons */
+.randomizerButtonGroup > .unity-button {
+    margin-left: 3px;
+    margin-right: 3px;
+    margin-bottom: 0;
+}
+
+/* 1px between the buttons; 2px here + 1px of the last button = the 3px right margin of the main button */
+.randomizerPhaseButtons {
+    flex-direction: row;
+    margin-left: 3px;
+    margin-right: 2px;
+}
+
+.randomizerPhaseButton {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-top: 1px;
+    margin-left: 0;
+    margin-right: 1px;
+    padding: 4px 6px;
+    font-size: 12px;
+}

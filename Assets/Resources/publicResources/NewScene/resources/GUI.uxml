@@ -8,7 +8,19 @@
                 <ui:VisualElement name="ExportMenu" class="RandomizeListView MenuBar" style="width: 100%; height: auto; padding-right: 10px; padding-left: 10px; right: auto; position: relative; padding-bottom: 8px; max-height: none; flex-grow: 0; flex-shrink: 0; bottom: auto;">
                     <ui:Label display-tooltip-when-elided="true" name="ImageCounter" text="Counter:\n0" style="font-size: 40px; white-space: nowrap; align-items: center; color: rgb(46, 204, 113); -unity-text-align: upper-right;" />
                     <ui:Button text="Start recording" display-tooltip-when-elided="true" name="RecordButton" class="RecordButton_NotRecording" />
-                    <ui:Button text="Randomize all" display-tooltip-when-elided="true" name="RandomizeAll" />
+                    <ui:Button text="Randomize" display-tooltip-when-elided="true" name="RandomizeAll" tooltip="Randomize the checked phases (in this order, the update intervals are ignored)." />
+                    <ui:VisualElement name="PhaseToggles" style="flex-direction: row; flex-wrap: wrap; margin-top: 4px;">
+                        <ui:Toggle class="phaseToggle" text="Object" name="Phase_Object" value="true" tooltip="Respawn the objects." />
+                        <ui:Toggle class="phaseToggle" text="View" name="Phase_View" value="true" tooltip="The camera." />
+                        <ui:Toggle class="phaseToggle" text="Light" name="Phase_Light" value="true" tooltip="Lights and environment." />
+                        <ui:Toggle class="phaseToggle" text="Default" name="Phase_Default" value="true" tooltip="The other randomizers." />
+                        <ui:Toggle class="phaseToggle" text="Materials" name="Phase_MaterialBase" value="true" tooltip="New materials (MaterialBase)." />
+                        <ui:Toggle class="phaseToggle" text="Defects" name="Phase_MaterialDefect" value="true" tooltip="Defects on the current materials, on top of defects that are already there (MaterialDefect)." />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="UpdateToggles" style="flex-direction: row; flex-wrap: wrap; margin-top: 4px;">
+                        <ui:Toggle class="phaseToggle" text="Begin update" name="BeginUpdate" value="true" tooltip="Before the phases: start a new image (resets the false color ids)." />
+                        <ui:Toggle class="phaseToggle" text="End update" name="EndUpdate" value="true" tooltip="After the phases: finish the image (frees unused assets, the scene iterator goes to the next scene)." />
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="Randomizers" style="height: auto; width: 80%; max-height: 100%; flex-direction: row; align-items: auto; position: relative; bottom: 0; justify-content: flex-start; align-self: auto; align-content: auto; flex-wrap: nowrap;">

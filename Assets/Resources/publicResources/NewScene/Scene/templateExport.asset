@@ -15,11 +15,12 @@ MonoBehaviour:
   outputPath: ../renderings/TemplateScene
   sceneId: 1
   startFileCounter: 0
-  numberOfImages: 1000
+  numberOfImages: 100
   resolution: {x: 1920, y: 1080}
-  applyGammaCorrection: 1
   stopSimulationTimeCompletly: 1
   numRenderFrames: 100
   numPhysicsFrames: 50
+  splitDefectRendering: 0
+  separateUpdates: 0
+  updateIntervals: []
   mmToUnityDistanceScale: 0.01
-  maxDepthDistance: 1000
