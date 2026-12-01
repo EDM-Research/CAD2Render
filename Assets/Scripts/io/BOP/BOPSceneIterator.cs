@@ -116,16 +116,20 @@ namespace Assets.Scripts.io.BOP
                         pose.projMat[row, col] = camK_array[row * 3 + col];
 
 
+                // the pose of the camera (camera to world): cam_R_c2w / cam_t_c2w when available, otherwise the inverse of w2c (BOP standard)
+                string direction = v.Value.HasKey("cam_R_c2w") ? "c2w" : "w2c";
                 pose.worldToCam = UnityEngine.Matrix4x4.identity;
                 //load the rotation matrix of the camera
-                var rotation = v.Value["cam_R_w2c"];//TODO check with bop format what w2c or c2w is supposed to contain (dimo uses c2w, c2r uses w2c) 
+                var rotation = v.Value["cam_R_" + direction];
                 for (int row = 0; row < 3; ++row)
                     for (int col = 0; col < 3; ++col)
                         pose.worldToCam[row, col] = rotation[row * 3 + col];
                 //add transtalions to the camera transformation matrix
-                var translation = v.Value["cam_t_w2c"];
+                var translation = v.Value["cam_t_" + direction];
                 for (int row = 0; row < 3; ++row)
                     pose.worldToCam[row, 3] = GeometryUtils.convertMmToUnity((float)translation[row]);
+                if (direction == "w2c")
+                    pose.worldToCam = pose.worldToCam.inverse;
 
                 //convert the camera transformation matrix to unity coordinate system
                 var t = pose.worldToCam.GetTranslation();

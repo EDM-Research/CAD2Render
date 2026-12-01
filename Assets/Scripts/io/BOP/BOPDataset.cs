@@ -142,6 +142,8 @@ namespace Assets.Scripts.io.BOP
             public Matrix3x3Object cam_K;
             public Matrix3x3Object cam_R_w2c;
             public VectorObject cam_t_w2c;
+            public Matrix3x3Object cam_R_c2w;
+            public VectorObject cam_t_c2w;
             public float depth_scale;
 
             public JSONNode Serialize()
@@ -150,6 +152,8 @@ namespace Assets.Scripts.io.BOP
                 n["cam_K"] = cam_K.Serialize();
                 n["cam_R_w2c"] = cam_R_w2c.Serialize();
                 n["cam_t_w2c"] = cam_t_w2c.Serialize();
+                n["cam_R_c2w"] = cam_R_c2w.Serialize();
+                n["cam_t_c2w"] = cam_t_c2w.Serialize();
                 n["depth_scale"] = depth_scale;
                 return n;
             }
@@ -257,6 +261,7 @@ namespace Assets.Scripts.io.BOP
         }
 
 
+        // camera to world (the pose of the camera) in BOP coordinates
         public static Matrix4x4 ConvertUnityToOpenCV(Quaternion rotation, Vector3 translation)
         {
             var flipY = Matrix4x4.identity;

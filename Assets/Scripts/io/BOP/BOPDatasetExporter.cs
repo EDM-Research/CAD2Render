@@ -448,7 +448,8 @@ namespace Assets.Scripts.io.BOP
 
         public void exportCameraData(Camera camera, int fileID)
         {
-            UnityEngine.Matrix4x4 worldToCam = ConvertUnityToOpenCV(camera.transform.rotation, camera.transform.position);
+            UnityEngine.Matrix4x4 camToWorld = ConvertUnityToOpenCV(camera.transform.rotation, camera.transform.position);
+            UnityEngine.Matrix4x4 worldToCam = camToWorld.inverse;
             // exporting scene camera metadata
             CameraListObject scene_camera_obj = new BOPDataset.CameraListObject();
             scene_camera_obj.camera_gt = new Dictionary<string, CameraObject>();
@@ -460,6 +461,10 @@ namespace Assets.Scripts.io.BOP
             camera_gt.cam_R_w2c.mat = worldToCam;
             camera_gt.cam_t_w2c = new VectorObject();
             camera_gt.cam_t_w2c.vector = GeometryUtils.convertUnityToMm(new UnityEngine.Vector3(worldToCam[0, 3], worldToCam[1, 3], worldToCam[2, 3]));
+            camera_gt.cam_R_c2w = new Matrix3x3Object();
+            camera_gt.cam_R_c2w.mat = camToWorld;
+            camera_gt.cam_t_c2w = new VectorObject();
+            camera_gt.cam_t_c2w.vector = GeometryUtils.convertUnityToMm(new UnityEngine.Vector3(camToWorld[0, 3], camToWorld[1, 3], camToWorld[2, 3]));
             camera_gt.depth_scale = depthRange / getDepthPixelMax(dataset.depthMapExt);
 
             scene_camera_obj.camera_gt[fileID.ToString()] = camera_gt;

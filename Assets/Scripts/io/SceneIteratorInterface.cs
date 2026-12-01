@@ -17,7 +17,7 @@ public abstract class SceneIteratorInterface : MonoBehaviour
     public struct C2RPose
     {
         public UnityEngine.Matrix4x4 projMat;
-        public UnityEngine.Matrix4x4 worldToCam;
+        public UnityEngine.Matrix4x4 worldToCam; // (misleading name) the pose of the camera: camera to world, Unity coordinates
         public List<C2RModel> models;
     }
 
