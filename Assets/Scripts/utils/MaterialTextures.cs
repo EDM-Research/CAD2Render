@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Unity.Jobs;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class MaterialTextures
 {
@@ -70,6 +71,54 @@ public class MaterialTextures
     {
         return this.set(type, this.GetCurrentLinkedTexture(type), backupColor);
     }
+
+    // flat normal in the packed format: HDRP reads x = r * a, the compute shaders read x = a
+    private static readonly Color flatNormal = new Color(1.0f, 0.5f, 0.0f, 0.5f);
+
+    // The normal map to change: a copy of the current one, flat when the material has none
+    public RenderTexture ensureNormalMap()
+    {
+        return ensureExistence(MapTypes.normalMap, flatNormal);
+    }
+
+    // The mask map to change: a copy of the current one. When the material has none, one that looks the same
+    // (R metallic, G occlusion, B detail mask, A smoothness; HDRP remaps the values, so the remap ranges are reset)
+    public RenderTexture ensureMaskMap()
+    {
+        bool filled = GetCurrentLinkedTexture(MapTypes.maskMap) == null;
+        string layer = topLayerSuffix();
+        float metallic = filled ? GetCurrentLinkedFloat("_Metallic" + layer) : 0.0f;
+        float smoothness = filled ? GetCurrentLinkedFloat("_Smoothness" + layer) : 0.0f;
+        RenderTexture maskMap = ensureExistence(MapTypes.maskMap, new Color(metallic, 1.0f, 1.0f, smoothness));
+        if (filled)
+            foreach (string range in new[] { "_MetallicRemap", "_SmoothnessRemap", "_AORemap" })
+            {
+                newProperties.SetFloat(range + "Min" + layer, 0.0f);
+                newProperties.SetFloat(range + "Max" + layer, 1.0f);
+            }
+        return maskMap;
+    }
+
+    // suffix of the properties of the layer that gets the generated textures (LayeredLit), empty for other shaders
+    private string topLayerSuffix()
+    {
+        return material.shader.name == "HDRP/LayeredLit" ? (GetCurrentLinkedInt("_LayerCount") - 1).ToString() : "";
+    }
+
+    // HDRP only uses a normal or mask map when its keyword is on, and only sets the keywords for textures of the material
+    // itself, not for those in the property block. Switch them off again when there is no map at all: a mask map keyword
+    // without a map makes the material fully metallic.
+    private void updateKeywords()
+    {
+        Material mat = material;
+        if (mat.shader.name != "HDRP/Lit" && mat.shader.name != "HDRP/LayeredLit")
+            return;
+        string layer = topLayerSuffix();
+        CoreUtils.SetKeyword(mat, "_NORMALMAP" + layer, get(MapTypes.normalMap) != null
+            || mat.GetTexture("_NormalMap" + layer) != null || mat.GetTexture("_NormalMapOS" + layer) != null || mat.GetTexture("_DetailMap" + layer) != null);
+        CoreUtils.SetKeyword(mat, "_MASKMAP" + layer, get(MapTypes.maskMap) != null || mat.GetTexture("_MaskMap" + layer) != null);
+    }
+
     public RenderTexture set(MapTypes type, Texture baseTexture, Color backupColor)
     {
         if (!textures.ContainsKey(type))
@@ -174,6 +223,7 @@ public class MaterialTextures
             string textureName = getTextureName(keyValue.Key, false);
             newProperties.SetTexture(textureName, keyValue.Value);
         }
+        updateKeywords();
 
         if (falseColor != null)
         {

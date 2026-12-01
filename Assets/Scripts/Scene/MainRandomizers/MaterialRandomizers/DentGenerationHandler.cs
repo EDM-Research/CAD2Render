@@ -26,12 +26,10 @@ public class DentGenerationHandler : MaterialRandomizerInterface
 
     protected override void RandomizeMaterialDefect(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
-        if (!textures.material.IsKeywordEnabled("_NORMALMAP"))
-            textures.material.EnableKeyword("_NORMALMAP");
         int kernelHandle = DentedNormalGenerator.FindKernel("CSMain");
         DentedNormalGenerator.SetInt("randSeed", rng.IntRange(128, Int32.MaxValue));
 
-        var normalMap = textures.ensureExistence(MaterialTextures.MapTypes.normalMap, new Color((float)Math.Sqrt(0.5), 0.5f, (float)Math.Sqrt(0.5), 0.5f));
+        var normalMap = textures.ensureNormalMap();
         DentedNormalGenerator.SetTexture(kernelHandle, "NormalMapInOut", normalMap);
 
         var colorMap = textures.ensureExistence(MaterialTextures.MapTypes.colorMap, textures.GetCurrentLinkedColor("_Color"));

@@ -54,8 +54,7 @@ public class RustGenerationHandler : MaterialRandomizerInterface
         {
             rustmapGenerationShader.EnableKeyword(changeMaskmap);
 
-            var maskMap = textures.ensureExistence(MaterialTextures.MapTypes.maskMap, new Color(textures.GetCurrentLinkedFloat("_Metallic"), 1, 0,
-                                                                                                textures.GetCurrentLinkedFloat("_Smoothness")));
+            var maskMap = textures.ensureMaskMap();
             rustmapGenerationShader.SetTexture(kernelHandle, "MaskMapInOut", maskMap);
             rustmapGenerationShader.SetFloat("metalicnessOffset", dataset.metalicnessOffset);
         }
@@ -64,7 +63,7 @@ public class RustGenerationHandler : MaterialRandomizerInterface
 
         if (dataset.changeNormalMap) { 
             rustmapGenerationShader.EnableKeyword(changeNormalMap);
-            var normalMap = textures.ensureExistence(MaterialTextures.MapTypes.normalMap, new Color(0.5f, 0.5f, 1.0f, 1.0f));
+            var normalMap = textures.ensureNormalMap();
             rustmapGenerationShader.SetTexture(kernelHandle, "NormalMapInOut", normalMap);
             rustmapGenerationShader.SetFloat("dentModifier", dataset.dentModifier);
         }

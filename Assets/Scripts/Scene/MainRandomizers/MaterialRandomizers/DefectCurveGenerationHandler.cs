@@ -53,8 +53,7 @@ public class DefectCurveGenerationHandler : MaterialRandomizerInterface
         {
             defectCurveGenerationShader.EnableKeyword(changeMaskmap);
 
-            var maskMap = textures.ensureExistence(MaterialTextures.MapTypes.maskMap, new Color(textures.GetCurrentLinkedFloat("_Metallic"), 1, 0,
-                                                                                                textures.GetCurrentLinkedFloat("_Smoothness")));
+            var maskMap = textures.ensureMaskMap();
             defectCurveGenerationShader.SetTexture(kernelHandle, "MaskMapInOut", maskMap);
             defectCurveGenerationShader.SetFloat("metalicnessOffset", dataset.metalicnessOffset);
         }
@@ -63,7 +62,7 @@ public class DefectCurveGenerationHandler : MaterialRandomizerInterface
 
         if (dataset.changeNormalMap) { 
             defectCurveGenerationShader.EnableKeyword(changeNormalMap);
-            var normalMap = textures.ensureExistence(MaterialTextures.MapTypes.normalMap, new Color(0.5f, 0.5f, 1.0f, 1.0f));
+            var normalMap = textures.ensureNormalMap();
             defectCurveGenerationShader.SetTexture(kernelHandle, "NormalMapInOut", normalMap);
             defectCurveGenerationShader.SetFloat("dentModifier", dataset.dentModifier);
         }

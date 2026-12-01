@@ -37,8 +37,7 @@ public class OrangePeelGenerationHandler : MaterialRandomizerInterface
         if (dataset.changeNormalMap)
         {
             orangePeelShader.EnableKeyword(changeNormalMap);
-            // flat normal in the packed format: HDRP reads x = r * a, the compute shaders read x = a
-            var normalMap = textures.ensureExistence(MaterialTextures.MapTypes.normalMap, new Color(1.0f, 0.5f, 0.0f, 0.5f));
+            var normalMap = textures.ensureNormalMap();
             orangePeelShader.SetTexture(kernelHandle, "NormalMapInOut", normalMap);
         }
         else
@@ -47,9 +46,7 @@ public class OrangePeelGenerationHandler : MaterialRandomizerInterface
         if (dataset.changeMaskMap)
         {
             orangePeelShader.EnableKeyword(changeMaskMap);
-            // R metallic, G occlusion, B detail mask (1 keeps an existing detail map visible), A smoothness
-            var maskMap = textures.ensureExistence(MaterialTextures.MapTypes.maskMap, new Color(textures.GetCurrentLinkedFloat("_Metallic"), 1, 1,
-                                                                                                textures.GetCurrentLinkedFloat("_Smoothness")));
+            var maskMap = textures.ensureMaskMap();
             orangePeelShader.SetTexture(kernelHandle, "MaskMapInOut", maskMap);
             orangePeelShader.SetFloat("smoothnessReduction", dataset.smoothnessReduction);
         }
