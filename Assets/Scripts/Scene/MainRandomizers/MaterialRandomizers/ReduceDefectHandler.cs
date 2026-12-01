@@ -21,7 +21,7 @@ public class ReduceDefectHandler : MaterialRandomizerInterface
 
     protected override void RandomizeMaterialDefect(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
-        if (textures.rend.material.shader.name != "HDRP/LayeredLit")
+        if (textures.material.shader.name != "HDRP/LayeredLit")
         {
             Debug.LogWarning("ReduceDefectHandler: only works with Layered Lit material.\nReduceDefectHandler is skipped.");
             return;

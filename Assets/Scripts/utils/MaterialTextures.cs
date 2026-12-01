@@ -11,6 +11,8 @@ public class MaterialTextures
     private static RenderTexture resampleLocations;
     public Renderer rend { get; private set; }
     public int materialIndex { get; private set; }
+    // the material (instance) of this slot, use this instead of rend.material: that is always the one of slot 0
+    public Material material { get => rend.materials[materialIndex]; }
     public FalseColor falseColor { get; set; }
     public bool isActive { get; set; }
 
@@ -120,7 +122,7 @@ public class MaterialTextures
     
     public string getTextureName(MapTypes type, bool bottomLayer = true)
     {
-        if (rend.material.shader.name != "HDRP/LayeredLit")
+        if (material.shader.name != "HDRP/LayeredLit")
             switch (type)
             {
                 case MapTypes.colorMap:
@@ -248,7 +250,7 @@ public class MaterialTextures
         else if (rend.materials[materialIndex].HasVector(propertyName))
             return rend.materials[materialIndex].GetVector(propertyName);
 
-        Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + rend.material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
+        Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
         return new Vector4(0, 0, 0, 0);
 
     }
@@ -260,7 +262,7 @@ public class MaterialTextures
         else if (rend.materials[materialIndex].HasColor(propertyName))
             return rend.materials[materialIndex].GetColor(propertyName);
 
-        Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + rend.material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
+        Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
         return new Color(0, 0, 0, 0);
     }
 
@@ -278,7 +280,7 @@ public class MaterialTextures
         else if (rend.materials[materialIndex].HasTexture(propertyName))
             return rend.materials[materialIndex].GetTexture(propertyName);
         if(!suppressWarning)
-            Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + rend.material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
+            Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
         return null;
         
     }
@@ -291,7 +293,7 @@ public class MaterialTextures
         else if (rend.materials[materialIndex].HasFloat(propertyName))
             return rend.materials[materialIndex].GetFloat(propertyName);
 
-        Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + rend.material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
+        Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
         return 0.0f;
         
     }
@@ -304,7 +306,7 @@ public class MaterialTextures
         else if (rend.materials[materialIndex].HasInt(propertyName))
             return rend.materials[materialIndex].GetInt(propertyName);
 
-        Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + rend.material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
+        Debug.LogWarning("Error occured while requesting a property of a material. Probably an unsuported material shader is used. <br>Shader: <b>" + material.shader.name + "</b> has no attribute: <b>" + propertyName + "</b>");
         return 0;
 
     }

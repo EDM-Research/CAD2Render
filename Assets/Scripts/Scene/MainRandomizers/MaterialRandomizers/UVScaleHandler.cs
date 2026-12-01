@@ -27,7 +27,7 @@ public class UVScaleHandler : MaterialRandomizerInterface
         //if (textures.falseColor != null) already automated in MaterialTextures
         //    textures.falseColor.scaleOffset = newScaleOffset;
 
-        switch (textures.rend.material.shader.name)
+        switch (textures.material.shader.name)
         {
             case "HDRP/LayeredLit":
                 textures.newProperties.SetVector("_LayerMaskMap_ST", newScaleOffset);

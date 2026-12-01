@@ -38,14 +38,14 @@ namespace Assets.Scripts.io.MISC
                     }
                     ++textureCounter;
 
-                    switch (textures.rend.material.shader.name)
+                    switch (textures.material.shader.name)
                     {
                         case "HDRP/Lit":
                             exportLidShader(textures, fileID, textureCounter); break;
                         case "HDRP/LayeredLit":
                             exportLayeredLitShader(textures, fileID, textureCounter); break;
                         default:
-                            Debug.LogWarning("Unsuported material export: " + textures.rend.material.shader.name);
+                            Debug.LogWarning("Unsuported material export: " + textures.material.shader.name);
                             break;
                     }
 
