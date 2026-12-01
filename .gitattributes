@@ -1,0 +1,20 @@
+# Source and text files have Windows line endings (CRLF) in the working folder, LF in the repository.
+# Files that Unity writes itself (.meta, .asset, .mat, .prefab, .unity, .json, ...) are left to Unity.
+*.cs       text eol=crlf
+*.compute  text eol=crlf
+*.hlsl     text eol=crlf
+*.cginc    text eol=crlf
+*.shader   text eol=crlf
+*.raytrace text eol=crlf
+*.uxml     text eol=crlf
+*.uss      text eol=crlf
+*.py       text eol=crlf
+*.md       text eol=crlf
+*.txt      text eol=crlf
+.gitattributes text eol=crlf
+
+# python environment, not our files
+Tools/EDM_dataset_visualizer/venv/** -text
+
+# UTF-16
+Tools/Visualizations/requirements.txt -text
