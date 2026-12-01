@@ -9,9 +9,12 @@
 uint useNormalMapInput;
 RWTexture2D<float4> NormalMapInOut;
 RWTexture2D<float4> ColorMapInOut;
+RWTexture2D<float4> DefectMapInOut;
 
 float dentSize;
 float dentStrength;
+float defectCutoff;    // part of the strongest tilt of the dent (0-1) above which its border is annotated
+float defectTypeAlpha; // alpha of a defect pixel: defect type id / 255 (bit 7 = 0 means defect)
 
 #include "RandomGPU.hlsl"
 #include "UnityConvertFunctions.hlsl"
@@ -86,8 +89,19 @@ void voronoiDent(uint3 id : SV_DispatchThreadID)
     float2 closestPoint = lerp(DentBorderPoint1, lerp(DentBorderPoint2, DentBorderPoint3, step(distances.z, distances.y)), step(minDistance, distances.y));
     
     float distanceRatio = squareWrappedDistance(DentCenter, thisLocation) / minDistance * 2;
+    bool insideDent = distanceRatio <= 1;
     distanceRatio *= step(distanceRatio, 1);
     float normalMultiplier = mexicanHatWavelet(distanceRatio);
+
+    // the normals are tilted most at sqrt(2) * sigma from the (flat) bottom of the dent: annotate everything inside that,
+    // and the border outside it as long as the tilt is strong enough
+    const float peakLocation = 0.3 * sqrt(2.0);
+    if (insideDent && (distanceRatio <= peakLocation || normalMultiplier >= defectCutoff * mexicanHatWavelet(peakLocation)))
+    {
+        float4 defectMapValue = DefectMapInOut[id.xy];
+        defectMapValue.a = defectTypeAlpha;
+        DefectMapInOut[id.xy] = defectMapValue;
+    }
     
     float3 normalChange = float3(normalize(wrappedDirection(id.xy / (float2) resolution, DentCenter)), 0);
     normalChange *= normalMultiplier * dentStrength;
