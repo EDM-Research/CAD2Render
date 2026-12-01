@@ -27,6 +27,8 @@ namespace Assets.Scripts.io.FM
         RenderTexture renderTexture;
         RenderTexture segmentationTexture;
         RenderTexture depthTexture;
+        // distance in mm of the value 1.0 in depthTexture (the depth pass can be shared with an exporter that has another max distance)
+        private float depthRange;
 
         public override IEnumerator exportFrame(List<GameObject> instantiated_models, Camera camera, int fileID)
         {
@@ -92,6 +94,7 @@ namespace Assets.Scripts.io.FM
             }
             DepthRenderer.enabled = true;
             depthTexture = DepthRenderer.targetTexture;
+            depthRange = GeometryUtils.convertUnityToMm(DepthRenderer.overrideMaterial.GetFloat("_DepthMaxDistance"));
 
             renderTexture = mainCamera.targetTexture;
         }
@@ -129,6 +132,7 @@ namespace Assets.Scripts.io.FM
                                                         camera.transform.worldToLocalMatrix[0,3], camera.transform.worldToLocalMatrix[1, 3], camera.transform.worldToLocalMatrix[2, 3], camera.transform.worldToLocalMatrix[3, 3]};
             
             AnnotationData.models = new List<SaveModel>();
+            Texture2D depthValues = dataset.exportImagePosition ? readDepthTexture() : null;
             for (int i = 0; i < instantiated_models.Count; ++i)
             {
                 GameObject model = instantiated_models[i];
@@ -136,22 +140,25 @@ namespace Assets.Scripts.io.FM
                 Transform[] allChildren = model.GetComponentsInChildren<Transform>();
                 foreach (Transform child in allChildren)
                 {
-                    if ((child == model) || //always export the base model
+                    if ((child == model.transform) || //always export the base model
                         (dataset.exportSubModels) ||
                         (dataset.exportKeypoints && child.tag == "Keypoint"))
                     {
                         SaveModel saveModel = new SaveModel();
                         saveModel.instance = i;
-                        saveModel.name = model.name;
+                        saveModel.name = child.name;
                         if (dataset.exportWorldposition)
-                            addWorldPositionToSaveModel(saveModel, model.transform);
+                            saveModel = addWorldPositionToSaveModel(saveModel, child);
                         if (dataset.exportImagePosition)
-                            addImagePositionToSaveModel(saveModel, model.transform, camera);
+                            saveModel = addImagePositionToSaveModel(saveModel, child, camera, depthValues);
 
                         AnnotationData.models.Add(saveModel);
                     }
                 }
             }
+
+            if (depthValues != null)
+                UnityEngine.Object.Destroy(depthValues);
 
             string json = JsonUtility.ToJson(AnnotationData);
 
@@ -171,25 +178,30 @@ namespace Assets.Scripts.io.FM
 
             return saveModel;
         }
-        private SaveModel addImagePositionToSaveModel(SaveModel saveModel, Transform model, Camera camera)
+        // the depth as float (linear), an 8 bit copy is too coarse for the error margin of the visibility check
+        private Texture2D readDepthTexture()
+        {
+            RenderTexture currentActiveRT = RenderTexture.active;
+            RenderTexture.active = depthTexture;
+            Texture2D depthValues = new Texture2D(depthTexture.width, depthTexture.height, TextureFormat.RGBAFloat, false, true);
+            depthValues.ReadPixels(new Rect(0, 0, depthTexture.width, depthTexture.height), 0, 0);
+            RenderTexture.active = currentActiveRT;
+            return depthValues;
+        }
+
+        private SaveModel addImagePositionToSaveModel(SaveModel saveModel, Transform model, Camera camera, Texture2D depthValues)
         {
             Vector3 screenPos = camera.WorldToScreenPoint(model.position);
             saveModel.imgPos = new float[2] { screenPos.x, screenPos.y };
             saveModel.occluded = false;
 
-
-            RenderTexture currentActiveRT = RenderTexture.active;
-            RenderTexture.active = depthTexture;
-            Texture2D depthText = new Texture2D(depthTexture.width, depthTexture.height);
-            depthText.ReadPixels(new Rect(0, 0, depthTexture.width, depthTexture.height), 0, 0);
-            RenderTexture.active = currentActiveRT;
-
             if (screenPos.x >= 0 && screenPos.x < depthTexture.width &&
                 screenPos.y >= 0 && screenPos.y < depthTexture.height)
             {
-                var depthDistance = GeometryUtils.convertMmToUnity(depthText.GetPixel((int)screenPos.x, (int)screenPos.y).linear.r);
+                var depthDistance = GeometryUtils.convertMmToUnity(depthValues.GetPixel((int)screenPos.x, (int)screenPos.y).r * depthRange);
                 float delta = GeometryUtils.convertMmToUnity(0.5f);//use 0.5mm of error margin on visibility check with the depth test
-                saveModel.occluded = Vector3.Distance(camera.transform.position, model.position) - depthDistance > delta || screenPos.z < 0;
+                // screenPos.z is the distance along the view direction, like the depth texture
+                saveModel.occluded = screenPos.z - depthDistance > delta || screenPos.z < 0;
             }
             else
                 saveModel.occluded = true;
