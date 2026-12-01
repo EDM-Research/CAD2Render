@@ -321,14 +321,14 @@ namespace Assets.Scripts.io.BOP
             ensureSplitTextureStack(ref splitSegmentationDefectTextures, instantiated_models.Count, segmentationTexture.width, segmentationTexture.height);
             ensureSplitTextureStack(ref splitSegmentationDefectVisibTextures, instantiated_models.Count, segmentationTexture.width, segmentationTexture.height);
 
-            //save the false collors of each object in an array
+            //save the false collors of each object in an array (raw, like the segmentation texture: see FalseColor.ApplyFalseColorProperties)
             Vector3[] colorData = new Vector3[instantiated_models.Count];
             int i = 0;
             foreach (GameObject instance in instantiated_models)
             {
                 var temp = instance.GetComponent<FalseColor>();
                 if (temp != null)
-                    colorData[i] = new Vector3(temp.falseColor.linear.r, temp.falseColor.linear.g, temp.falseColor.linear.b);
+                    colorData[i] = new Vector3(temp.falseColor.r, temp.falseColor.g, temp.falseColor.b);
                 else
                 {
                     Debug.LogError("No false color attached to export object: " + instance.name);

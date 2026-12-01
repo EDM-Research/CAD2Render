@@ -2,7 +2,7 @@
 {
     Properties
     {
-		_FalseColor("False Color", Color) = (0,0,0,1)
+		_FalseColor("False Color (raw value, a Vector so it is never color space converted)", Vector) = (0,0,0,1)
         _FalseColorTex ("False Color Texture", 2D) = "black" {}
         _useFalseColorTex("Use texture as false color", Float) = -1
         _renderOnTop("Renderd the object in front of others", Float) = -1
@@ -85,10 +85,9 @@
 
                 fixed4 chosenColor;
                 if (_useFalseColorTex > 0) {
-                    // sample the texture
-                    //fixed4 col = tex2D(_FalseColorTex, i.uv);
-                    fixed4 col = _FalseColorTex.Sample(my_point_mirror_sampler, i.uv);
-                    chosenColor = col;
+                    // only the alpha (defect) comes from the texture: its rgb can be color space converted,
+                    // the exporter needs the exact raw false color to find the object again
+                    chosenColor = fixed4(_FalseColor.rgb, _FalseColorTex.Sample(my_point_mirror_sampler, i.uv).a);
                 }
                 else {
                     chosenColor = _FalseColor.rgba;
