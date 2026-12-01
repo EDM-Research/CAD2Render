@@ -55,15 +55,16 @@ public class MainRandomizer : MonoBehaviour
             raytracingSettings = temp.transform.Find("Ray Tracing Settings")?.gameObject?.GetComponent<Volume>();
             postProcesingSettings = temp.transform.Find("PostProcessing")?.gameObject?.GetComponent<Volume>();
         }
+        // sharedProfile: the first access to .profile makes a runtime copy, so the profile asset is never changed
         if (renderSettings != null && dataset.renderProfile != null)
-            renderSettings.profile = dataset.renderProfile;
+            renderSettings.sharedProfile = dataset.renderProfile;
 
         if (raytracingSettings != null && dataset.rayTracingProfile != null)
-            raytracingSettings.profile = dataset.rayTracingProfile;
+            raytracingSettings.sharedProfile = dataset.rayTracingProfile;
 
         if (postProcesingSettings != null && dataset.postProcesingProfile != null)
         {
-            postProcesingSettings.profile = dataset.postProcesingProfile;
+            postProcesingSettings.sharedProfile = dataset.postProcesingProfile;
 
             Exposure exp = null;
             postProcesingSettings.profile.TryGet<Exposure>(out exp);

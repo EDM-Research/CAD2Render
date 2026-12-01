@@ -135,7 +135,8 @@ namespace Assets.Scripts.io.MISC
             entry["priority"] = randomizer.getPriority(); // higher = first executed
         }
 
-        // the volume profiles that are in use (of the main dataset, or the default ones of the scene)
+        // the volume profiles (of the main dataset, or the default ones of the scene): the original, and as <name>_inUse the
+        // runtime copy the volume uses when there is one (with the values that were changed while running)
         private void exportVolumes()
         {
             foreach (var volume in new[] { MainRandomizer.renderSettings, MainRandomizer.raytracingSettings, MainRandomizer.postProcesingSettings })
@@ -143,8 +144,11 @@ namespace Assets.Scripts.io.MISC
                 if (volume == null)
                     continue;
                 // .profile would create a copy when there is none yet
-                VolumeProfile profile = volume.HasInstantiatedProfile() ? volume.profile : volume.sharedProfile;
-                addComponent("volume", volume, volume.isActiveAndEnabled, profile);
+                VolumeProfile original = volume.sharedProfile;
+                VolumeProfile inUse = volume.HasInstantiatedProfile() ? volume.profile : original;
+                if (inUse != original && volume.isActiveAndEnabled)
+                    exportSettings(inUse, (original != null ? original.name : inUse.name) + "_inUse");
+                addComponent("volume", volume, volume.isActiveAndEnabled, original, inUse);
             }
         }
 
@@ -205,12 +209,12 @@ namespace Assets.Scripts.io.MISC
         }
 
         /// <summary>Writes the settings (once) and the settings they refer to. Returns the file name, null when it failed.</summary>
-        private string exportSettings(ScriptableObject settings)
+        private string exportSettings(ScriptableObject settings, string name = null)
         {
             if (fileOfSettings.TryGetValue(settings, out string known))
                 return known;
 
-            string file = uniqueFileName(settings.name);
+            string file = uniqueFileName(name ?? settings.name);
             fileOfSettings[settings] = file; // before the references: they can refer back
             try
             {
