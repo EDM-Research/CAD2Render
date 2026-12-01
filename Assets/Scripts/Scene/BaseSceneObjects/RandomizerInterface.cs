@@ -133,12 +133,16 @@ public abstract class RandomizerInterface : MonoBehaviour
     {
         var newDataset = Instantiate(dataset);
         var result = Regex.Match(dataset.name, @"\d+$", RegexOptions.RightToLeft);
-        if (result.Length == 0)
-            newDataset.name = dataset.name + "_1";
-        else
-            newDataset.name = dataset.name.Substring(0, dataset.name.Length - result.Value.Length) + (Int32.Parse(result.Value) + 1);
+        string baseName = result.Length == 0 ? dataset.name + "_" : dataset.name.Substring(0, dataset.name.Length - result.Value.Length);
+        int number = result.Length == 0 ? 1 : Int32.Parse(result.Value) + 1;
 
-        string newDatasetFile = Path.GetDirectoryName(SceneManager.GetActiveScene().path) + "/" + newDataset.name + ".asset";
+        // first free number: CreateAsset replaces an existing asset without a warning
+        string folder = Path.GetDirectoryName(SceneManager.GetActiveScene().path) + "/";
+        while (File.Exists(folder + baseName + number + ".asset"))
+            ++number;
+
+        newDataset.name = baseName + number;
+        string newDatasetFile = folder + newDataset.name + ".asset";
         AssetDatabase.CreateAsset(newDataset, newDatasetFile);
         AssetDatabase.SaveAssets();
         dataset = newDataset;
