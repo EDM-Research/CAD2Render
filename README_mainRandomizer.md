@@ -19,7 +19,6 @@ A main randomizer can be created by adding an empty game object to the scene and
 | Render Profile | Volume Profile | Needs to Contain the HDRI sky. Other settings render settings like fog or shadows can be added here. |
 | Ray Tracing Profile | Volume Profile | Contains the ray tracing settings. Use Recursive rendering instead of path tracing if speed is more important then correct lighting |
 | Post Procesing Profile | Volume Profile | Post processing effects like white balancing or tonemapping can be changed here |
-| Apply Gamma Correction | bool | Specify if the output image should be in gamma or linear color space |
 | Auto Camera Exposure | bool | Should the exposure of the camera automaticly be adjusted to the light conditions |
 | Stop Simulation time completly | bool | Stops all objects from moving while rendering the scene. This can produce flying objects but ensures the final image has the specified amount of samples |
 | Num Render Frames | int | Number of samples each pixel should take for each image. Higher number will reduce the amount of noise but increase the amount of procesing time |

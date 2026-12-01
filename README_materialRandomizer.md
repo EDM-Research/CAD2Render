@@ -16,13 +16,18 @@ A Material randomizer can be created by adding adding the MatRandomizeHandler sc
 | Export | bool | Export the pose of this object. IMPORTANT: if this is not enabled no data about this object is exported! |
 | Generated Texture Resolution | Vector2Int | Resolution of the textures if they are generated |
 
-### Simple texture variations
+### HSV offset settings
+Adds color variations to the material. Add the *HSV Offset* component (Add Component->Cad2Render->MaterialRandomizers->HSV Offset) to the object with the material randomizer or to the prefab of the object. The settings are saved in an HSV offset data file: create->Cad2Render->Material randomizer Data->New HSV offset data.
+
 | Parameter name | Type | Description |
 | --- | --- | --- |
-| Apply Random HSV Offset | boolean | Enable random HSV offets. Allows for color variations of H, S or V of the assigned material.. Offset is the maximum change in HSV. The variation is chosen randomly between 0 and offset. |
-| H_max Offset | float | Maximum Random Hue offset in the range [0,180] |
-| S_max Offset | float | Maximum Random Saturation offset in the range [0,50]|
-| V_max Offset | float | Maximum Random Value offset in the range [0,50] |
+| H_max Offset | float | Maximum random hue offset in degrees, in the range [0,360]. The offset is chosen randomly between -H_max and +H_max. The hue wraps around, so 180 already covers all hues. |
+| S_max Offset | float | Maximum random saturation offset in percentage points, in the range [0,100]. The offset is chosen randomly between -S_max and +S_max, the resulting saturation is clamped to [0,100]. |
+| V_max Offset | float | Maximum random value (brightness) offset in percentage points, in the range [0,100]. The offset is chosen randomly between -V_max and +V_max, the resulting value is clamped to [0,100]. |
+
+Only the base color of the material is changed. For materials with an albedo texture the base color is multiplied with the texture: the texture is tinted, its hue is not shifted. A hue offset on a white or gray base color only has an effect in combination with a saturation offset, and the tint then starts from red (hue 0).
+
+Supported shaders: HDRP/Lit, HDRP/LayeredLit (the first two layers), the glTF shaders and shader graphs with a _ColorTint, _PaintColor or _Color property. Other materials are not changed and log a warning.
 
 ### Detailmap generation settings
 | Parameter name | Type | Description |
