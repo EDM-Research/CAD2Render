@@ -25,7 +25,7 @@ public class ManufacturingLinesHandler : MaterialRandomizerInterface
 
     protected override void RandomizeMaterialBase(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
-        var ColorTexture = textures.ensureExistence(MaterialTextures.MapTypes.colorMap, textures.GetCurrentLinkedColor("_Color"));
+        var ColorTexture = textures.ensureExistence(MaterialTextures.MapTypes.colorMap, Color.white); // HDRP multiplies it with _BaseColor
         int texSizeX = ColorTexture.width;
         int texSizeY = ColorTexture.height;
         updateLineZoneTexture(texSizeX, texSizeY);

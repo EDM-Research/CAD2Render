@@ -8,7 +8,6 @@
 
 uint useNormalMapInput;
 RWTexture2D<float4> NormalMapInOut;
-RWTexture2D<float4> ColorMapInOut;
 RWTexture2D<float4> DefectMapInOut;
 
 float dentSize;
@@ -65,7 +64,6 @@ void circleDent(uint3 id : SV_DispatchThreadID)
     float3 newNormal = normalize(normalChange + oldNormal);
     
     NormalMapInOut[id.xy] = packNormal(newNormal);
-    //ColorMapInOut[id.xy] = newNormal;
 }
 
 void voronoiDent(uint3 id : SV_DispatchThreadID)

@@ -35,9 +35,6 @@ public class DentGenerationHandler : MaterialRandomizerInterface
         var normalMap = textures.ensureNormalMap();
         DentedNormalGenerator.SetTexture(kernelHandle, "NormalMapInOut", normalMap);
 
-        var colorMap = textures.ensureExistence(MaterialTextures.MapTypes.colorMap, textures.GetCurrentLinkedColor("_Color"));
-        DentedNormalGenerator.SetTexture(kernelHandle, "ColorMapInOut", colorMap);
-
         var defectMap = textures.ensureExistence(MaterialTextures.MapTypes.defectMap, textures.falseColor != null ? textures.falseColor.falseColor : Color.black);
         DentedNormalGenerator.SetTexture(kernelHandle, "DefectMapInOut", defectMap);
         DentedNormalGenerator.SetFloat("defectCutoff", dataset.defectCutoff);
@@ -49,8 +46,6 @@ public class DentGenerationHandler : MaterialRandomizerInterface
 
         //execute shader
         DentedNormalGenerator.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
-
-        textures.get(MaterialTextures.MapTypes.colorMap).wrapMode = TextureWrapMode.Repeat;
     }
 
     public override ScriptableObject[] getDataset()

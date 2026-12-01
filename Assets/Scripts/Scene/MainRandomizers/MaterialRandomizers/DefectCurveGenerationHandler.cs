@@ -41,7 +41,7 @@ public class DefectCurveGenerationHandler : MaterialRandomizerInterface
         if (dataset.changeColor)
         {
             defectCurveGenerationShader.EnableKeyword(changeColor);
-            var colorMap = textures.ensureExistence(MaterialTextures.MapTypes.colorMap, textures.GetCurrentLinkedColor("_Color"));
+            var colorMap = textures.ensureExistence(MaterialTextures.MapTypes.colorMap, Color.white); // HDRP multiplies it with _BaseColor
             defectCurveGenerationShader.SetTexture(kernelHandle, "ColorMapInOut", colorMap);
             defectCurveGenerationShader.SetVector("defectColor1", dataset.defectColor1);
             defectCurveGenerationShader.SetVector("defectColor2", dataset.defectColor2);

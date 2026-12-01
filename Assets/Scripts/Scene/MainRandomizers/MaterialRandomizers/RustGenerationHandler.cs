@@ -42,7 +42,7 @@ public class RustGenerationHandler : MaterialRandomizerInterface
         if (dataset.changeColor)
         {
             rustmapGenerationShader.EnableKeyword(changeColor);
-            var colorMap = textures.ensureExistence(MaterialTextures.MapTypes.colorMap, textures.GetCurrentLinkedColor("_Color"));
+            var colorMap = textures.ensureExistence(MaterialTextures.MapTypes.colorMap, Color.white); // HDRP multiplies it with _BaseColor
             rustmapGenerationShader.SetTexture(kernelHandle, "ColorMapInOut", colorMap);
             rustmapGenerationShader.SetVector("colorRust1", dataset.rustColor1);
             rustmapGenerationShader.SetVector("colorRust2", dataset.rustColor2);
