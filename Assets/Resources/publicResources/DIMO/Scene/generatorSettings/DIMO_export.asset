@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 65a410b52092d884f8682d632b87ef4b, type: 3}
-  m_Name: DIMO_Export
+  m_Name: DIMO_export
   m_EditorClassIdentifier: 
   outputPath: ../renderings/TemplateScene
   sceneId: 1
@@ -23,3 +23,12 @@ MonoBehaviour:
   numPhysicsFrames: 50
   mmToUnityDistanceScale: 0.01
   maxDepthDistance: 1000
+  splitDefectRendering: 0
+  separateUpdates: 1
+  updateIntervals:
+  - randomizerType: 0
+    interval: 13
+    offset: 0
+  - randomizerType: 1
+    interval: 1
+    offset: 0
