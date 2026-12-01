@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: CloseTopView
   m_EditorClassIdentifier: 
   viewpointVariatons: 1
-  importFromBOP: 0
+  importFromSceneIterator: 0
   randomYUp: 0
   minTheta: 77.3
   maxTheta: 89
   minPhi: -180
   maxPhi: 180
-  minRadius: 383
-  maxRadius: 449
+  minRadius: 200
+  maxRadius: 300

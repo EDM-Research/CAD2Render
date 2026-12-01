@@ -12,11 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb05d18db90e90f44b22303aba4790fe, type: 3}
   m_Name: Blackspots
   m_EditorClassIdentifier: 
-  rustCoeficient: {x: 0.80866754, y: 1}
-  rustMaskZoom: 0.0675
+  rustCoeficient: {x: 0.7795672, y: 1}
+  defectCutoff: 0.4
+  rustMaskZoom: 0.447
   rustPaternZoom: 0.39
-  rustColor1: {r: 0, g: 0, b: 0, a: 1}
-  rustColor2: {r: 0, g: 0, b: 0, a: 1}
+  xSkew: 1
   nrOfOctaves: 7
   RustCreationZoneTexture: {fileID: 2800000, guid: a1300d7eb1ed85c4cbcfdcc4c0a7db46,
     type: 3}
+  changeColor: 1
+  rustColor1: {r: 0, g: 0, b: 0, a: 1}
+  rustColor2: {r: 0, g: 0, b: 0, a: 1}
+  changeMaskMap: 1
+  metalicnessOffset: -0.4
+  changeNormalMap: 1
+  dentModifier: 1
+  sharpness: 200

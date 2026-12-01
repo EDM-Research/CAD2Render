@@ -404,7 +404,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   addRandomizeButton: 1
-  dataset: {fileID: 11400000, guid: d2bc244aa4f7e744b878e69322769898, type: 2}
+  dataset: {fileID: 11400000, guid: 796188ac305c5e34a953ec1706752a78, type: 2}
   clone: 0
 --- !u!1 &1072311415
 GameObject:
@@ -461,6 +461,12 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2617397676804789014, guid: f46f2a0692d24ff4b8b657cd399f57fd,
+        type: 3}
+      propertyPath: sharedProfile
+      value: 
+      objectReference: {fileID: 11400000, guid: 2eb00be73818d4a4f966ed3d1b7cac99,
+        type: 2}
     - target: {fileID: 2617397676901794268, guid: f46f2a0692d24ff4b8b657cd399f57fd,
         type: 3}
       propertyPath: m_Name
