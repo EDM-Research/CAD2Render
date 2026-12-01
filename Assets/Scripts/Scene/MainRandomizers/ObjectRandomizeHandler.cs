@@ -263,6 +263,7 @@ public class ObjectRandomizeHandler : RandomizerInterface
             if (fails >= 10)
             {
                 DestroyImmediate(spawnObject);
+                Debug.LogWarning(prefab.name + " is not spawned: no position without collisions found in " + fails + " tries.", this);
                 return null;
             }
         }
@@ -271,6 +272,9 @@ public class ObjectRandomizeHandler : RandomizerInterface
 
     private bool CheckIntersection(Collider[] colliders)
     {
+        // collider.bounds only follows a moved transform after a sync (Auto Sync Transforms is off)
+        Physics.SyncTransforms();
+
         bool intersects = false;
         foreach (var collider in colliders)
         {
