@@ -103,7 +103,7 @@ namespace PlanetaGameLabo.UnityGitVersion
         /// <summary>
         /// True if version information is successfully generated or loaded.
         /// </summary>
-        public static bool isVersionValid => _gitVersionHolder != null;
+        public static bool isVersionValid => _gitVersionHolder != null && _gitVersionHolder.version.isValid;
 
         /// <summary>
         /// Check if my version matches to a parameter.
@@ -146,7 +146,7 @@ namespace PlanetaGameLabo.UnityGitVersion
             _gitVersionHolder = Resources.Load<GitVersionHolder>(GitVersionHolder.assetPath);
             if (!_gitVersionHolder)
             {
-                Debug.LogError(
+                Debug.LogWarning(
                     "Failed to get a version string by UnityGitVersion. Version generation may not be completed in building.");
             }
 

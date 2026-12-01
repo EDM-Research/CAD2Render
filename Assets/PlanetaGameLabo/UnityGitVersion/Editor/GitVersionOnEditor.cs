@@ -36,9 +36,6 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
         /// <returns>Generated version</returns>
         public static GitVersion.Version GenerateVersionFromGit()
         {
-            // 一時ファイルを無視するための.gitignoreを生成
-            CreateGitIgnore();
-
             //設定の読み込み
             var setting = AssetDatabase.LoadAssetAtPath<GitVersionSetting>(versionSettingPath);
             if (!setting)
@@ -50,15 +47,24 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
             // gitが利用不可能なら無効なバージョンを返す
             if (!GitOperator.CheckIfGitIsAvailable())
             {
-                Debug.LogError("Git is not available. Please check if git is installed to your computer.");
+                Debug.LogWarning("Git is not available, the git version is unknown. Please check if git is installed to your computer.");
                 return GitVersion.Version.GetInvalidVersion();
             }
+
+            if (!GitOperator.CheckIfInsideRepository())
+            {
+                Debug.LogWarning("The project is not inside a git repository, the git version is unknown.");
+                return GitVersion.Version.GetInvalidVersion();
+            }
+
+            // 一時ファイルを無視するための.gitignoreを生成
+            CreateGitIgnore();
 
             // 各種情報の取得
             var commitId = GitOperator.GetLastCommitId(false);
             if (string.IsNullOrWhiteSpace(commitId))
             {
-                Debug.LogError("Failed to generate version from git because commit ID is not available.");
+                Debug.LogWarning("Failed to generate version from git because commit ID is not available.");
                 return GitVersion.Version.GetInvalidVersion();
             }
 
@@ -170,11 +176,8 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
             //内部バージョン情報アセットを作成
             var versionHolder = ScriptableObject.CreateInstance<GitVersionHolder>();
             versionHolder.version = GenerateVersionFromGit();
-            //バージョンが有効な場合にのみ作成
-            if (!versionHolder.version.isValid)
-            {
-                return;
-            }
+            // An invalid version (no git or no repository) is saved as well: otherwise the version of an earlier
+            // run would still be reported.
 
             //GitVersion用リソースディレクトリがなかったら作成
             MakeAssetDirectoryRecursively(resourceDirectory);
@@ -192,7 +195,15 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
             {
                 if (stateChange == PlayModeStateChange.ExitingEditMode)
                 {
-                    CreateVersionHolderAsset();
+                    // version information is optional: never stop the scene from starting
+                    try
+                    {
+                        CreateVersionHolderAsset();
+                    }
+                    catch (System.Exception e)
+                    {
+                        Debug.LogWarning("Failed to generate the git version: " + e.Message);
+                    }
                 }
             };
         }

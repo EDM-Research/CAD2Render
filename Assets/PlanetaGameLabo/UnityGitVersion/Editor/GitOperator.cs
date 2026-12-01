@@ -29,11 +29,28 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
         {
             try
             {
-                return ExecuteCommand("--version").exitCode != 0;
+                return ExecuteCommand("git --version").exitCode == 0;
             }
             catch (CommandExecutionErrorException e)
             {
-                Debug.LogException(e);
+                Debug.LogWarning(e.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Check if the project is inside a git repository.
+        /// </summary>
+        /// <returns>True if there is a git repository.</returns>
+        public static bool CheckIfInsideRepository()
+        {
+            try
+            {
+                return ExecuteCommand("git rev-parse --is-inside-work-tree").exitCode == 0;
+            }
+            catch (CommandExecutionErrorException e)
+            {
+                Debug.LogWarning(e.Message);
                 return false;
             }
         }
@@ -51,7 +68,7 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
             }
             catch (GitCommandExecutionError e)
             {
-                Debug.LogException(e);
+                Debug.LogWarning(e.Message);
                 return false;
             }
         }
@@ -70,7 +87,7 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
             }
             catch (GitCommandExecutionError e)
             {
-                Debug.LogException(e);
+                Debug.LogWarning(e.Message);
                 return "";
             }
         }
@@ -91,13 +108,13 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
                     return commitId;
                 }
 
-                Debug.LogError(
+                Debug.LogWarning(
                     "Failed to get commit id. Check if git is installed and the directory of this project is initialized as a git repository.");
                 return "";
             }
             catch (GitCommandExecutionError e)
             {
-                Debug.LogException(e);
+                Debug.LogWarning(e.Message);
                 return "";
             }
         }
@@ -122,7 +139,7 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
             }
             catch (GitCommandExecutionError e)
             {
-                Debug.LogException(e);
+                Debug.LogWarning(e.Message);
                 return "";
             }
         }
@@ -139,7 +156,7 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
             }
             catch (GitCommandExecutionError e)
             {
-                Debug.LogException(e);
+                Debug.LogWarning(e.Message);
                 return "";
             }
         }
@@ -205,26 +222,55 @@ namespace PlanetaGameLabo.UnityGitVersion.Editor
                 process.StartInfo.CreateNoWindow = true;
 
                 //起動
-                process.Start();
+                try
+                {
+                    process.Start();
+                }
+                catch (Exception e)
+                {
+                    throw new CommandExecutionErrorException(command, e.Message);
+                }
 
                 // 出力を読み取る
                 // 出力ストリームのバッファがいっぱいになりブロックされるのを防ぐため、非同期で出力ストリームを読み込みながらコマンドの終了を待つ
-                using (var standardOutputTask = Task.Run(async () => await process.StandardOutput.ReadToEndAsync()))
-                using (var standardErrorTask = Task.Run(async () => await process.StandardError.ReadToEndAsync()))
+                // The tasks are not disposed and only waited for with a limit: processes started by the command (e.g. git
+                // itself, which survives killing the shell) can keep the streams open, which would freeze the editor.
+                const int streamTimeOutMilliseconds = 2000;
+                var standardOutputTask = Task.Run(async () => await process.StandardOutput.ReadToEndAsync());
+                var standardErrorTask = Task.Run(async () => await process.StandardError.ReadToEndAsync());
                 {
                     //プロセス終了まで待機する
                     if (!process.WaitForExit((int) (timeOutSeconds * 1000)))
                     {
                         // タイムアウトになった場合はプロセスを中断して終了
-                        process.Kill();
-                        process.WaitForExit();
-                        standardOutputTask.Wait();
-                        standardErrorTask.Wait();
+                        try
+                        {
+                            process.Kill();
+                        }
+                        catch (Exception)
+                        {
+                            // the process has exited in the meantime
+                        }
+
                         throw new CommandExecutionErrorException(command, "Timeout");
                     }
 
-                    standardOutputTask.Wait();
-                    standardErrorTask.Wait();
+                    bool streamsRead;
+                    try
+                    {
+                        streamsRead = Task.WaitAll(new Task[] {standardOutputTask, standardErrorTask},
+                            streamTimeOutMilliseconds);
+                    }
+                    catch (AggregateException e)
+                    {
+                        throw new CommandExecutionErrorException(command, e.GetBaseException().Message);
+                    }
+
+                    if (!streamsRead)
+                    {
+                        throw new CommandExecutionErrorException(command, "Timeout while reading the output");
+                    }
+
                     return (standardOutputTask.Result.Replace("\r\n", "\n"),
                         standardErrorTask.Result.Replace("\r\n", "\n"), process.ExitCode);
                 }
