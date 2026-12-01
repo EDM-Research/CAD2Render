@@ -19,7 +19,7 @@ namespace Assets.Scripts.io
     public class LidarExportSettings : ScriptableObject
     {
         [Tooltip("Number of samples horizontally (x) and vertically (y)")]
-        public Vector2Int resolution;
+        public Vector2Int resolution = new Vector2Int(1024, 512);
         [Tooltip("Spherical = equal angle steps (spinning LiDAR). Pinhole = even pixel grid on an image plane (depth camera such as a RealSense).")]
         public LidarProjection projection = LidarProjection.Spherical;
         public bool binary = true;

@@ -22,7 +22,7 @@ public class RustGenerationData : ScriptableObject
     public float defectCutoff = 0.4f;
     [Tooltip("determines the size of rust spots")]
     [Range(0.0151f, 1f)]
-    public float rustMaskZoom = 0.009f;
+    public float rustMaskZoom = 0.0151f;
     [Tooltip("determines the size of color variations in rust spots")]
     [Range(0.0021f, 0.49f)]
     public float rustPaternZoom = 0.39f;

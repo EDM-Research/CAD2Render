@@ -12,7 +12,7 @@ namespace Assets.Scripts.io.BOP
     public class BOPExportSettings : ScriptableObject
     {
         [Tooltip("Extension of generated images and masks.")]
-        public ImageSaver.Extension outputExt = ImageSaver.Extension.jpg;
+        public ImageSaver.Extension outputExt = ImageSaver.Extension.png;
 
         public bool exportRender = true;//
         [Tooltip("Only when Split Defect Rendering is on in the main export settings: also save the render without defects (rgb_without_defects/).")]
