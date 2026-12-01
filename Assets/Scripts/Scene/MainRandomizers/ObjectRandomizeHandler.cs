@@ -103,8 +103,9 @@ public class ObjectRandomizeHandler : RandomizerInterface
 
     public GameObject FindModel(SceneIteratorInterface.C2RModel modelInfo)
     {
+        // BOP naming convention, unless the dataset has its own names (model_id.json, not part of the BOP format)
         string name = string.Format("obj_{0:000000}", modelInfo.obj_id);
-        if (modelInfo.obj_name != "")
+        if (!string.IsNullOrEmpty(modelInfo.obj_name))
             name = modelInfo.obj_name;
         foreach (GameObject model in models)
         {
@@ -112,7 +113,7 @@ public class ObjectRandomizeHandler : RandomizerInterface
             if (model.name == name)
                 return model;
         }
-        Debug.Log("Model with name " + name + " not found.");
+        Debug.LogWarning("Model with name " + name + " not found.");
         return null;
 
     }
