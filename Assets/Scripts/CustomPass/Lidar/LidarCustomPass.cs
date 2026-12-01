@@ -112,6 +112,12 @@ namespace UnityEngine.Rendering.HighDefinition
         
 
 
+        // only the layers the scanning camera renders, e.g. not the missing parts (defects)
+        private bool seenByScanner(Renderer rend)
+        {
+            return (bakingCamera.cullingMask & (1 << rend.gameObject.layer)) != 0;
+        }
+
         private void buildAS()
         {
             if (raytracingAccelerationStructure == null)
@@ -122,7 +128,7 @@ namespace UnityEngine.Rendering.HighDefinition
 
             foreach (var rend in GameObject.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
-                if (!rend.enabled)
+                if (!rend.enabled || !seenByScanner(rend))
                     continue;
                 var mf = rend.GetComponent<MeshFilter>();
                 if (mf == null || mf.sharedMesh == null)
@@ -135,7 +141,7 @@ namespace UnityEngine.Rendering.HighDefinition
             var usedSkinnedRenderers = new HashSet<SkinnedMeshRenderer>();
             foreach (var rend in GameObject.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
             {
-                if (!rend.enabled || rend.sharedMesh == null)
+                if (!rend.enabled || !seenByScanner(rend) || rend.sharedMesh == null)
                     continue;
                 if (!rend.sharedMesh.isReadable)
                 {
