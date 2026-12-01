@@ -124,11 +124,6 @@ public class ConvertToLayeredLit : MaterialRandomizerInterface
                     layered.SetVector(property, textures.GetCurrentLinkedVector(property));
         }
 
-        //make sure material randomizers that use [_BaseColor, _Smoothness, _Metallic] work with the layerelit shader
-        textures.newProperties.SetColor("_BaseColor", textures.GetCurrentLinkedColor("_BaseColor"));
-        textures.newProperties.SetFloat("_Smoothness", textures.GetCurrentLinkedFloat("_Smoothness"));
-        textures.newProperties.SetFloat("_Metallic", textures.GetCurrentLinkedFloat("_Metallic"));
-
         // Add Layer 1
         layered.SetInt("_LayerCount", 2);
         HDMaterial.ValidateMaterial(layered);
