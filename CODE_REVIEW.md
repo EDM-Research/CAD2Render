@@ -74,12 +74,12 @@ No code was changed and nothing was run in Unity.
 | M18 | `BOPSceneIterator.cs:66-75` | **[FIXED 2026-12-03, also the seed and output folder per scene]** An empty input folder throws in `Awake`. At the end it reloads scene 1 and raises NewSceneLoaded, creating an extra empty scene folder. `rngSeed` is computed but never used. |
 | M19 | `RotationHandler.cs:23-31` | **[FIXED 2026-12-03]** Rotates its own GameObject (the spawner, when linked there) instead of the instance, and again for every material slot. |
 | M20 | `MissingPartHandler.cs:43, 73, 91-98` | Layer is restored to Default whatever it was. Null reference without ExportParameters. The added child FalseColor keeps an old `objectId`. Hybrid ray tracing profiles still show missing parts in GI/reflections (path tracing profiles exclude the layer). |
-| M21 | `MaterialRandomizeHandler.cs:84-87` | For randomizers on child objects, `RandomizeSingleInstance` runs on that child, once per spawned instance, instead of on the instance. |
-| M22 | `MaterialRandomizeHandler.cs:99-146` | The defect phase depends on the same renderer order as the base phase. If an object is deactivated in between (`DisableOnCollision`), all later materials get no defects. |
+| M21 | `MaterialRandomizeHandler.cs:84-87` | **[WORKING AS INTENDED 2026-12-03]** For randomizers on child objects, `RandomizeSingleInstance` runs on that child, once per spawned instance, instead of on the instance. |
+| M22 | `MaterialRandomizeHandler.cs:99-146` | **[FIXED 2026-12-03]** The defect phase depends on the same renderer order as the base phase. If an object is deactivated in between (`DisableOnCollision`), all later materials get no defects. |
 | M23 | `MaterialTextures.cs:22-29` | The finalizer calls the Unity API from another thread, and any instance releases the shared static texture. Render textures leak on scene change. |
 | M24 | `MaterialTextures.cs:206-211` | With resolution 0 the first texture fixes the size of a pooled entry; later materials reuse that size. |
 | M25 | `DefectTextureCCLHandler.cs:81`, `CCL.compute` | Buffers are created once for the first resolution. Non power of two sizes are not merged correctly. Labels are floats (not exact above 4096 x 4096). Up to 10,000 comparisons per pixel can hit the GPU timeout. |
-| M26 | `ExportParametersHandler.cs:26-32` | The fallback branch takes ids from a counter that may just have been reset: duplicate ids. |
+| M26 | `ExportParametersHandler.cs:26-32` | **[WORKING AS INTENDED 2026-12-03]** The fallback branch takes ids from a counter that may just have been reset: duplicate ids. |
 | M27 | `FalseColor.cs:29-45` | Type ids depend on registration order, so they can differ between runs. Read `defect_types.json` per folder, or make the ids fixed. |
 | M28 | `ImageSaver.cs:61-69` | The `Texture` overload copies into `renderTexSRGB/Lin` and then blits that texture onto itself (undefined). |
 | M29 | `ImageSaver.cs:72-113` | RGB exr goes through an 8 bit sRGB buffer: not HDR, and gamma encoded. |

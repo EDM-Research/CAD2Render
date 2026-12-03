@@ -96,6 +96,14 @@ public class MaterialRandomizeHandler : RandomizerInterface
         if (!defects)
             clearActiveTextures();
 
+        // defect step: the entries of the last base step, found by renderer and slot (not by position: a renderer that is
+        // switched on or off in between would shift every later slot)
+        var baseEntries = new Dictionary<(Renderer, int), MaterialTextures>();
+        if (defects)
+            foreach (MaterialTextures entry in materialTextureTable)
+                if (entry.isActive)
+                    baseEntries[(entry.rend, entry.materialIndex)] = entry;
+
         int index = 0;
         foreach (GameObject instance in subjectInstances)
         {
@@ -111,24 +119,27 @@ public class MaterialRandomizeHandler : RandomizerInterface
             {
                 for (int materialIndex = 0; materialIndex < rend.materials.Length; ++materialIndex)
                 {
+                    MaterialTextures textures;
                     if (defects)
                     {
                         //continue on the textures of the last material part, do not reset them. Only materials of the
                         //current objects are active (respawned objects without new materials are not), the others get no defects
-                        if (index >= materialTextureTable.Count || !materialTextureTable[index].isActive
-                            || materialTextureTable[index].rend != rend || materialTextureTable[index].materialIndex != materialIndex)
-                        {
-                            ++index;
+                        if (!baseEntries.TryGetValue((rend, materialIndex), out textures))
                             continue;
-                        }
                     }
                     //Reuse the MaterialTextures objects to limit the amount of textures that need to be created and destroyed
-                    else if (index < materialTextureTable.Count) {
-                        materialTextureTable[index].UpdateLinkedRenderer(rend, materialIndex);
-                        materialTextureTable[index].isActive = true;
-                    }
                     else
-                        materialTextureTable.Add(new MaterialTextures(dataset.generatedTextureResolution, rend, materialIndex));
+                    {
+                        if (index < materialTextureTable.Count)
+                        {
+                            materialTextureTable[index].UpdateLinkedRenderer(rend, materialIndex);
+                            materialTextureTable[index].isActive = true;
+                        }
+                        else
+                            materialTextureTable.Add(new MaterialTextures(dataset.generatedTextureResolution, rend, materialIndex));
+                        textures = materialTextureTable[index];
+                        ++index;
+                    }
 
                     //Combine material randomizers linked to the instance and the randomizer (unless ransomizer and instance are the same)
                     if (instance != this.gameObject)
@@ -139,11 +150,10 @@ public class MaterialRandomizeHandler : RandomizerInterface
                     //Run all randomizers, each runs its part for this update type
                     foreach (MaterialRandomizerInterface randomizer in combinedMaterialRandomizers.OrderByDescending(o => o.getPriority()))
                         if (randomizer.isActiveAndEnabled)
-                            randomizer.RandomizeMaterial(materialTextureTable[index], ref rng, updateType);
+                            randomizer.RandomizeMaterial(textures, ref rng, updateType);
 
                     //Submit the changes done by the randomizers to the GPU
-                    materialTextureTable[index].linkpropertyBlock();
-                    ++index;
+                    textures.linkpropertyBlock();
                 }
             }
         }
