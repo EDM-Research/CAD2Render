@@ -69,7 +69,7 @@ No code was changed and nothing was run in Unity.
 | M13 | `MainRandomizer.cs:71` | **[FIXED 2026-12-03: setting removed, exposure Fixed in all profiles]** `exp.active = autoCameraExposure` switches the whole Exposure override off when false, so the random `fixedExposure` of the environment randomizer then has no effect. |
 | M14 | `CameraParametersHandler.cs:43-61` | **[FIXED 2026-12-03]** Fy is ignored; vertical focal length follows Fx and the sensor aspect. If they disagree the imported intrinsics are not reproduced. |
 | M15 | `RandomNumberGenerator.cs:108-130` | **[FIXED 2026-12-03]** `OnUnitSphere` is not uniform (clusters at the poles) although the comment says so; `Rotation()` is not uniform either. Object poses are biased. |
-| M16 | `ArmatureSplineRandomizer.cs:27-28` | Uses `UnityEngine.Random`: ignores the seed. The Catmull-Rom only spans p1 to p2, not the whole cable. Null reference / division by zero without a skinned mesh or with 1 bone. |
+| M16 | `ArmatureSplineRandomizer.cs:27-28` | **[FIXED 2026-12-03]** Uses `UnityEngine.Random`: ignores the seed. The Catmull-Rom only spans p1 to p2, not the whole cable. Null reference / division by zero without a skinned mesh or with 1 bone. |
 | M17 | `BOPSceneIterator.cs:29-46, 128` | Poses are converted in `Awake`, possibly before `MainExporter` sets the unit scale. Fine at 0.01 (all current assets), wrong otherwise. |
 | M18 | `BOPSceneIterator.cs:66-75` | An empty input folder throws in `Awake`. At the end it reloads scene 1 and raises NewSceneLoaded, creating an extra empty scene folder. `rngSeed` is computed but never used. |
 | M19 | `RotationHandler.cs:23-31` | Rotates its own GameObject (the spawner, when linked there) instead of the instance, and again for every material slot. |
