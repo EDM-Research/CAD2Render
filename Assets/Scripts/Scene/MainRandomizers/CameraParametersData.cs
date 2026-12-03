@@ -12,6 +12,6 @@ public class CameraParametersData : ScriptableObject
     [Tooltip("Apply the camera matrix below (Fx, Fy, Cx, Cy in pixels) to the main camera")]
     public bool useCameraMatrix = false;
     public Matrix4x4 cameraMatrix = new Matrix4x4();
-    [Tooltip("Physical sensor size in mm. Leave at (0,0) to keep the camera's current sensor size")]
+    [Tooltip("Physical sensor width in mm (0: the camera's width). The height follows from Fy of the camera matrix and is only used when Fy is 0.")]
     public Vector2 sensorSize = new Vector2(0.0f, 0.0f);
 }
