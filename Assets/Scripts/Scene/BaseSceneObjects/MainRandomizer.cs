@@ -129,6 +129,12 @@ public class MainRandomizer : MonoBehaviour
         }
     }
 
+    // Random numbers of a numbered scene of the scene iterator: from the seed + the scene number
+    public void startSceneSeed(int sceneNumber)
+    {
+        rng = new RandomNumberGenerator(dataset.seed + sceneNumber);
+    }
+
     public void setSceneIterator(SceneIteratorInterface newSceneIterator)
     {
         sceneIterator = newSceneIterator;

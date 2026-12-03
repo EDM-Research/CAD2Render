@@ -24,6 +24,11 @@ namespace Assets.Scripts.io
             sceneId = setSceneId; 
             setupExportPath(); 
         }
+        public void setSceneId(int newSceneId)
+        {
+            sceneId = newSceneId;
+            setupExportPath();
+        }
         public void incrementSceneId() { 
             sceneId++;  
             setupExportPath(); 

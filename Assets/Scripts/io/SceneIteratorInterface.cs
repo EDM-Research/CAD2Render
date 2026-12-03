@@ -27,6 +27,11 @@ public abstract class SceneIteratorInterface : MonoBehaviour
     protected void raiseLastSceneEnded() { LastSceneEnded?.Invoke(); }
     
     
+    // Number of the current scene (e.g. of its input folder), or null when the scenes are just counted. With a number,
+    // the output scene id is the scene id of the export settings + this number, and the random numbers of the scene
+    // start from the seed + this number, so every scene can be made again on its own.
+    public virtual int? sceneNumber { get { return null; } }
+
     public abstract C2RPose GetPose();
 
     public abstract void Next();

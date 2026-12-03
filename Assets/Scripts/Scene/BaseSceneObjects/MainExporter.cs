@@ -93,10 +93,16 @@ public class MainExporter : MonoBehaviour
         fileCounter = dataset.startFileCounter;
         GeometryUtils.setUnityScale(dataset.mmToUnityDistanceScale);
 
+        sceneIterator = this.GetComponent<SceneIteratorInterface>();
+        if (sceneIterator != null && sceneIterator.enabled)
+            iteratorSceneNumber = sceneIterator.sceneNumber;
+        if (sceneIterator != null && !sceneIterator.enabled)
+            sceneIterator = null; // switched off, or it switched itself off (e.g. no input)
+
         setupRenderTextures();
         foreach (ExportDatasetInterface exporter in exporters)
         {
-            exporter.setup(mainCamera, bakingCamera, dataset.outputPath, dataset.sceneId);
+            exporter.setup(mainCamera, bakingCamera, dataset.outputPath, dataset.sceneId + (iteratorSceneNumber ?? 0));
             renderStart += () => { exporter.onRenderStart(mainCamera, fileCounter); };
             renderEnd += () => { StartCoroutine(exporter.exportFrame(randomizer.getExportObjects(), mainCamera, fileCounter)); };
         }
@@ -110,13 +116,11 @@ public class MainExporter : MonoBehaviour
                 renderWithoutDefectsEnd += () => { StartCoroutine(exporter.exportFrameWithoutDefects(mainCamera, fileCounter)); };
         }
 
-        var sceneIterator = this.GetComponent<SceneIteratorInterface>();
-        if (sceneIterator != null && sceneIterator.enabled)
+        if (sceneIterator != null)
         {
             numberOfImages = -1; // the scene iterator decides when the dataset ends
             sceneIterator.NewSceneLoaded += () => { fileCounter = 0; datasetPrepared = false; };
-            foreach (var exporter in exporters)
-                sceneIterator.NewSceneLoaded += exporter.incrementSceneId;
+            sceneIterator.NewSceneLoaded += newIteratorScene;
             sceneIterator.LastSceneEnded += () => { capturing = false; confirmDelete = true; };
             sceneIterator.LastSceneEnded += () => { endOfDatasetGeneration?.Invoke(); };
 
@@ -155,6 +159,22 @@ public class MainExporter : MonoBehaviour
 
     // filter for runActivePhases
     private static readonly MainRandomizerData.RandomizerTypes[] defectPhase = { MainRandomizerData.RandomizerTypes.MaterialDefect };
+
+    private SceneIteratorInterface sceneIterator = null;
+    private int? iteratorSceneNumber = null; // number of the scene of the scene iterator, null: scenes are counted
+
+    // A new scene of the scene iterator: its output folder and, for a numbered scene, its random numbers
+    private void newIteratorScene()
+    {
+        iteratorSceneNumber = sceneIterator.sceneNumber;
+        foreach (var exporter in exporters)
+            if (iteratorSceneNumber.HasValue)
+                exporter.setSceneId(dataset.sceneId + iteratorSceneNumber.Value);
+            else
+                exporter.incrementSceneId();
+        if (iteratorSceneNumber.HasValue)
+            randomizer.startSceneSeed(iteratorSceneNumber.Value);
+    }
 
     private bool datasetPrepared = false; // clear / resume of the exporters is done for the current scene folder
     private bool confirmDelete = true;    // ask before files of an earlier run are deleted (once per recording)
@@ -296,6 +316,8 @@ public class MainExporter : MonoBehaviour
         {
             currentFrame = 0;
 
+            if (iteratorSceneNumber.HasValue) // the first scene of the scene iterator
+                randomizer.startSceneSeed(iteratorSceneNumber.Value);
             randomizer.beginUpdate();
             runActivePhases();
         }

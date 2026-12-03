@@ -23,24 +23,63 @@ namespace Assets.Scripts.io.BOP
             RandomizerInterface.CloneDataset(ref dataset);
         }
 
-        private List<String> bopSceneDirectorys = new List<String>();
-        private int bopSceneDirIndex = 0;
+        private List<String> bopSceneDirectorys = null;
+        private int bopSceneDirIndex = 0;  // the next scene folder to load
+        private bool finished = false;
 
         void Awake()
         {
+            findSceneFolders();
+        }
+
+        // The scene folders (000001, 000001_00, ...) in the input folder, or the input folder itself when it is one.
+        // Also called by sceneNumber: the main exporter can ask for it before this Awake.
+        private void findSceneFolders()
+        {
+            if (bopSceneDirectorys != null)
+                return;
+            bopSceneDirectorys = new List<String>();
+            if (dataset == null || !Directory.Exists(dataset.inputPath))
+            {
+                Debug.LogError("BOP import: the input folder '" + dataset?.inputPath + "' does not exist.", this);
+                enabled = false;
+                return;
+            }
             var dirInfo = new DirectoryInfo(dataset.inputPath);
-            if (Regex.IsMatch(dirInfo.Name, @"[0-9][0-9][0-9][0-9][0-9][0-9]"))
+            if (isSceneFolder(dirInfo.Name))
                 bopSceneDirectorys.Add(dirInfo.FullName + '/');
             else
+                foreach (DirectoryInfo subDirectory in dirInfo.GetDirectories().OrderBy(d => d.Name, StringComparer.Ordinal))
+                    if (isSceneFolder(subDirectory.Name))
+                        bopSceneDirectorys.Add(subDirectory.FullName + '/');
+            if (bopSceneDirectorys.Count == 0)
             {
-                foreach (DirectoryInfo subDirectory in dirInfo.GetDirectories())
-                {
-                    if (Regex.IsMatch(subDirectory.Name, @"[0-9][0-9][0-9][0-9][0-9][0-9]"))
-                        bopSceneDirectorys.Add(subDirectory.FullName + '/');
+                Debug.LogError("BOP import: no scene folders (000001, 000001_00, ...) in '" + dataset.inputPath + "'.", this);
+                enabled = false;
+            }
+        }
 
-                    else if (Regex.IsMatch(subDirectory.Name, @"[0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9]"))
-                        bopSceneDirectorys.Add(subDirectory.FullName + '/');
-                }
+        private static bool isSceneFolder(string name)
+        {
+            return Regex.IsMatch(name, @"^\d{6}(_\d{2})?$");
+        }
+
+        // 000042 -> 42, 000042_27 -> 4227 (as before the modular export)
+        private static int folderNumber(string path)
+        {
+            string name = new DirectoryInfo(path).Name;
+            return name.Length == 6 ? Int32.Parse(name) : Int32.Parse(name.Substring(0, 6)) * 100 + Int32.Parse(name.Substring(7, 2));
+        }
+
+        // the folder of the scene that is (or will be) imported
+        public override int? sceneNumber
+        {
+            get
+            {
+                findSceneFolders();
+                if (bopSceneDirectorys.Count == 0)
+                    return null;
+                return folderNumber(bopSceneDirectorys[Math.Max(0, bopSceneDirIndex - 1)]);
             }
         }
 
@@ -58,35 +97,28 @@ namespace Assets.Scripts.io.BOP
 
         public override void Next()
         {
+            if (finished)
+                return;
             id += 1;
-            if (id >= scene.poses.Count)
-            {
-                loadNextBopScene();
-                id = 0;
-                raiseNewSceneLoaded();
-            }
-        }
-
-        int rngSeed = 0;
-        private void loadNextBopScene()
-        {
+            if (id < scene.poses.Count)
+                return;
             if (bopSceneDirIndex >= bopSceneDirectorys.Count)
             {
-                bopSceneDirIndex = 0;
-                id = 0;
-                Debug.LogWarning("End of BOP dataset reached. Starting over from first scene.");
+                // end of the dataset: keep the last pose, no new (empty) scene folder
+                finished = true;
+                id = scene.poses.Count - 1;
+                Debug.Log("BOP import: last scene done.");
                 raiseLastSceneEnded();
+                return;
             }
-            string currentBopPath = bopSceneDirectorys[bopSceneDirIndex];
+            loadNextBopScene();
+            id = 0;
+            raiseNewSceneLoaded();
+        }
 
-            var sceneDir = new DirectoryInfo(currentBopPath);
-            if (sceneDir.Name.Length == 6 && Regex.IsMatch(sceneDir.Name, @"[0-9][0-9][0-9][0-9][0-9][0-9]"))
-                rngSeed = Int32.Parse(new DirectoryInfo(currentBopPath).Name);
-            else if (sceneDir.Name.Length == 9 && Regex.IsMatch(sceneDir.Name, @"[0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9]"))
-                rngSeed = Int32.Parse(new DirectoryInfo(currentBopPath).Name.Substring(0, 6)) * 100 + Int32.Parse(new DirectoryInfo(currentBopPath).Name.Substring(7, 2));
-
-            scene = Load(currentBopPath);
-
+        private void loadNextBopScene()
+        {
+            scene = Load(bopSceneDirectorys[bopSceneDirIndex]);
             ++bopSceneDirIndex;
         }
 
