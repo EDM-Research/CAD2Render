@@ -104,10 +104,10 @@ MonoBehaviour:
     m_Value: 1
   upperHemisphereLuxValue:
     m_OverrideState: 1
-    m_Value: 2.067672
+    m_Value: 0.7219397
   upperHemisphereLuxColor:
     m_OverrideState: 1
-    m_Value: {x: 0.32109332, y: 0.40512416, z: 0.5}
+    m_Value: {x: 0.5, y: 0.4430952, z: 0.40866897}
   desiredLuxValue:
     m_OverrideState: 1
     m_Value: 20019.1
@@ -122,7 +122,7 @@ MonoBehaviour:
     m_Value: 0
   hdriSky:
     m_OverrideState: 1
-    m_Value: {fileID: 8900000, guid: e3202e315ff855e40ad2626eecb73e76, type: 3}
+    m_Value: {fileID: 8900000, guid: 8433f416b68bfc44281a16ba4f5e4b89, type: 3}
   distortionMode:
     m_OverrideState: 0
     m_Value: 0
