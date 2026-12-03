@@ -58,7 +58,7 @@ No code was changed and nothing was run in Unity.
 | M2 | Rust/Curve fallback normal `(0.5, 0.5, 1, 1)` (`:67` / `:66`), Dent `(0.707, ...)` | **[FIXED 2026-12-01]** The shaders read x from alpha, so 1 is a fully tilted normal, not flat. Orange peel uses the correct `(1, 0.5, 0, 0.5)`. Hidden today by H2; appears once H2 is fixed. |
 | M3 | `DrawSegmentationObjectsCustomPass.cs:69-79` | **[FIXED 2026-12-03]** One slice per frame. If `numRenderFrames` < objects + 1, `mask` and `mask_defect` silently keep slices of an earlier image. The array never shrinks. Add a warning. |
 | M4 | `DrawSegmentationObjectsCustomPass.cs` + `BOPDatasetExporter.cs:325-367` | **[FIXED 2026-12-03]** `mask` / `mask_defect` slices are indexed by `objectId`; `mask_visib` and `scene_gt` by `FindGameObjectsWithTag` order, which Unity does not guarantee. Existing renders show no swaps; ids that are not 0..n-1 would break it. Sort by `objectId`. |
-| M5 | `VisualMaskShader.compute:33-37` | Early return for black colors leaves the previous image's defect masks in that slice. |
+| M5 | `VisualMaskShader.compute:33-37` | **[FIXED 2026-12-03]** Early return for black colors leaves the previous image's defect masks in that slice. |
 | M6 | `BOPDatasetExporter.cs:356`, most compute dispatches | `size / 8` drops the last rows/columns when a size is not a multiple of 8. Orange peel and the visibility diff already round up. |
 | M7 | `CustomShaderRenderToTexturePass.cs:61` | Depth only draws the Default layer (`layerMask = 1`), segmentation draws all layers. Objects on another layer (e.g. `Prefabs`) have masks but no depth. |
 | M8 | `MainExporter.cs:276` | `timeScale = 10` without `captureDeltaTime`: physics depends on the real frame rate, so a seed does not reproduce a scene. |

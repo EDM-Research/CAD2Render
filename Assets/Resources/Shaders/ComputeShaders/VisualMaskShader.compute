@@ -32,7 +32,10 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     //if(dot(FalseColors[id.z].rgb == float3(0.0f, 0.0f, 0.0f))
     if (dot(FalseColors[id.z].rgb, float3(1.0f, 1.0f, 1.0f)) < 0.0001f)
     {
+        // no false color: empty masks (the textures are reused, they still hold the previous image)
         ResultSegmentation[id.xyz] = 0.0f;
+        ResultDefectVisib[id.xyz] = 0.0f;
+        ResultDefect[id.xyz] = 0.0f;
         return;
     }
     float3 colorDif = segmentationTexture[id.xy].rgb - FalseColors[id.z].rgb;
