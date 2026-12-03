@@ -167,9 +167,11 @@ namespace Assets.Scripts.io.BOP
 
         // Slice i of the mask array is the i-th export object: give every object its position in the list (false color ids can
         // have gaps or be missing), and put it in the property blocks that are already set (they are set again with the defects).
-        private static readonly MaterialPropertyBlock exportIndexBlock = new MaterialPropertyBlock();
+        private static MaterialPropertyBlock exportIndexBlock; // made on first use: not allowed while Unity creates the component
         private static void setExportIndices(List<GameObject> exportObjects)
         {
+            if (exportIndexBlock == null)
+                exportIndexBlock = new MaterialPropertyBlock();
             foreach (var falseColor in UnityEngine.Object.FindObjectsByType<FalseColor>(FindObjectsSortMode.None))
                 falseColor.exportIndex = -1;
             for (int i = 0; i < exportObjects.Count; ++i)
