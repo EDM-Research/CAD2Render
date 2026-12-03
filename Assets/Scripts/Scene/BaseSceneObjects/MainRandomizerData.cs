@@ -28,8 +28,6 @@ public class MainRandomizerData : ScriptableObject {
     public VolumeProfile rayTracingProfile = null;
     [Tooltip("Change the default post procesing settings if set.")]
     public VolumeProfile postProcesingProfile = null;
-    [Tooltip("Enable auto exposure of camera. Avoids too bright or too dark images.")]
-    public bool autoCameraExposure = false;
 
     [Header("Generation settings")]
     [Tooltip("Seed for random number generator.")]

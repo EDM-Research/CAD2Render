@@ -64,16 +64,7 @@ public class MainRandomizer : MonoBehaviour
             raytracingSettings.sharedProfile = dataset.rayTracingProfile;
 
         if (postProcesingSettings != null && dataset.postProcesingProfile != null)
-        {
             postProcesingSettings.sharedProfile = dataset.postProcesingProfile;
-
-            Exposure exp = null;
-            postProcesingSettings.profile.TryGet<Exposure>(out exp);
-            if (exp != null)
-                exp.active = dataset.autoCameraExposure;
-            else
-                Debug.LogWarning("exposure component not found.");
-        }
     }
 
     public List<GameObject> getExportObjects()
