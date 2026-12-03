@@ -104,29 +104,26 @@ public class RandomNumberGenerator
 
     /***
      * returns a uniform sampled point on the unit sphere
+     * (z uniform in [-1, 1]: a uniform polar angle would put too many points near the poles)
      */
     public UnityEngine.Vector3 OnUnitSphere()
     {
-        //uniform, using angles
-        var a = Radian();
-        var b = Radian();
-        var sa = Mathf.Sin(a);
-        return new Vector3(sa * Mathf.Cos(b), sa * Mathf.Sin(b), Mathf.Cos(a));
-
-        //non-uniform, needs to test for 0 vector
-        /*
-        var v = new UnityEngine.Vector3(Value, Value, Value);
-        return (v == UnityEngine.Vector3.zero) ? UnityEngine.Vector3.right : v.normalized;
-            */
+        float z = Range(-1.0f, 1.0f);
+        float azimuth = Radian();
+        float r = Mathf.Sqrt(Mathf.Max(0.0f, 1.0f - z * z));
+        return new Vector3(r * Mathf.Cos(azimuth), r * Mathf.Sin(azimuth), z);
     }
 
 
     /***
-     * returns random rotation
+     * returns a uniform random rotation (Shoemake). A random axis with a uniform angle is not uniform: it gives too many
+     * rotations close to the identity.
      */
     public UnityEngine.Quaternion Rotation()
     {
-        return UnityEngine.Quaternion.AngleAxis(this.Angle(), this.OnUnitSphere());
+        float u1 = Next(), u2 = Radian(), u3 = Radian();
+        float a = Mathf.Sqrt(1.0f - u1), b = Mathf.Sqrt(u1);
+        return new UnityEngine.Quaternion(a * Mathf.Sin(u2), a * Mathf.Cos(u2), b * Mathf.Sin(u3), b * Mathf.Cos(u3));
     }
 
 
