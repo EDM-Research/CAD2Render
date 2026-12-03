@@ -42,6 +42,11 @@ namespace Assets.Scripts.io.BOP
                         bopSceneDirectorys.Add(subDirectory.FullName + '/');
                 }
             }
+        }
+
+        // Not in Awake: the poses are converted with the unit scale, which the main exporter sets in its Awake
+        void Start()
+        {
             loadNextBopScene();
         }
 
