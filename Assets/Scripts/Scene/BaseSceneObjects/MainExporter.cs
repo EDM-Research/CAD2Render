@@ -57,7 +57,11 @@ public class MainExporter : MonoBehaviour
     private Vector2Int resolution;
     public bool capturing { get; set; } = false;
 
+    // the exporters that are enabled when the scene starts: the only ones that are set up and used
     public ExportDatasetInterface[] exporters { get; private set; }
+    // all exporters with their state at the start, to warn when one is switched on or off while running
+    private ExportDatasetInterface[] allExporters;
+    private bool[] exporterEnabled;
     private MainRandomizer randomizer = null;
 
 
@@ -73,7 +77,9 @@ public class MainExporter : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
     {
-        exporters = GetComponentsInChildren<ExportDatasetInterface>();
+        allExporters = GetComponentsInChildren<ExportDatasetInterface>(); // also the switched off ones
+        exporterEnabled = allExporters.Select(exporter => exporter.enabled).ToArray();
+        exporters = allExporters.Where(exporter => exporter.enabled).ToArray();
         randomizer = GameObject.FindGameObjectWithTag("Generator").GetComponent<MainRandomizer>();
 
         if (!checkDatasetSettings())
@@ -89,8 +95,6 @@ public class MainExporter : MonoBehaviour
         setupRenderTextures();
         foreach (ExportDatasetInterface exporter in exporters)
         {
-            if (!exporter.enabled) continue;
-
             exporter.setup(mainCamera, bakingCamera, dataset.outputPath, dataset.sceneId);
             renderStart += () => { exporter.onRenderStart(mainCamera, fileCounter); };
             renderEnd += () => { StartCoroutine(exporter.exportFrame(randomizer.getExportObjects(), mainCamera, fileCounter)); };
@@ -102,8 +106,7 @@ public class MainExporter : MonoBehaviour
         {
             stopTimeWhenRendering = true;
             foreach (ExportDatasetInterface exporter in exporters)
-                if (exporter.enabled)
-                    renderWithoutDefectsEnd += () => { StartCoroutine(exporter.exportFrameWithoutDefects(mainCamera, fileCounter)); };
+                renderWithoutDefectsEnd += () => { StartCoroutine(exporter.exportFrameWithoutDefects(mainCamera, fileCounter)); };
         }
 
         var sceneIterator = this.GetComponent<SceneIteratorInterface>();
@@ -159,8 +162,7 @@ public class MainExporter : MonoBehaviour
     // (image 0), from this image on for a dataset that is resumed. False when the user does not want that.
     private bool prepareDataset()
     {
-        var activeExporters = exporters.Where(exporter => exporter.enabled).ToList();
-        int count = activeExporters.SelectMany(exporter => exporter.existingFiles(fileCounter)).Distinct().Count();
+        int count = exporters.SelectMany(exporter => exporter.existingFiles(fileCounter)).Distinct().Count();
         if (count > 0 && confirmDelete)
         {
             string images = fileCounter > 0 ? $"image {fileCounter} and later (resume)" : "all images (new dataset)";
@@ -171,7 +173,7 @@ public class MainExporter : MonoBehaviour
             confirmDelete = false;
         }
 
-        foreach (ExportDatasetInterface exporter in activeExporters)
+        foreach (ExportDatasetInterface exporter in exporters)
             if (fileCounter > 0)
                 exporter.resume(fileCounter);
             else
@@ -273,8 +275,22 @@ public class MainExporter : MonoBehaviour
     }
 
     // Update is called once per frame
+    // Exporters are chosen when the scene starts. Switching one on or off while running changes nothing.
+    private void warnSwitchedExporters()
+    {
+        for (int i = 0; i < allExporters.Length; ++i)
+        {
+            if (allExporters[i] == null || allExporters[i].enabled == exporterEnabled[i])
+                continue;
+            exporterEnabled[i] = allExporters[i].enabled;
+            Debug.LogWarning($"Switching exporters on or off while running is not supported: {allExporters[i].GetType().Name} on '{allExporters[i].name}' " +
+                $"keeps running {(exporters.Contains(allExporters[i]) ? "(it was on at the start)" : "switched off (it was off at the start)")}. Restart the scene to change the exporters.", allExporters[i]);
+        }
+    }
+
     void Update()
     {
+        warnSwitchedExporters();
         if (currentFrame == -2)
         {
             currentFrame = 0;
