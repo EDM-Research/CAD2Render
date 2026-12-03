@@ -44,7 +44,17 @@ namespace UnityEngine.Rendering.HighDefinition
             return shaderTags;
         }
 
-        static int renderIndex = -1;
+        int renderIndex = -1;
+        // objects of the current image: the slices that are rendered (the array can have more)
+        public int objectCount = 0;
+
+        // At the start of an image: render the masks from the first one, in the next objectCount + 1 frames
+        public void restartCycle(int objectCount)
+        {
+            this.objectCount = objectCount;
+            renderIndex = -1;
+        }
+
         /***
          * Render the segmentation mask
          * when targetTextureArray is set it wil render the objects in each slice seperatly without obstructions
@@ -65,8 +75,8 @@ namespace UnityEngine.Rendering.HighDefinition
                 layerMask = ~0,
             };
 
-            //loop renderIndex between [-1: targetTextureArray.volumeDepth[
-            int nrOfRenderTargetIds = targetTextureArray ? targetTextureArray.volumeDepth + 1 : 1;
+            //loop renderIndex between [-1: number of objects[
+            int nrOfRenderTargetIds = targetTextureArray ? Mathf.Min(objectCount, targetTextureArray.volumeDepth) + 1 : 1;
             renderIndex = ((renderIndex + 1)% nrOfRenderTargetIds) - 1;
             //renderIndex = -1 => render the regular segmentation mask
             //renderIndex >= 0 only render the segmentation mask of the selected object (but keep occlusions)

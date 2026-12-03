@@ -142,8 +142,10 @@ namespace Assets.Scripts.io.BOP
             if(count > dataset.maxSegmentationObjects || count == 0)
             {
                 segmentationMaskRenderer.targetTextureArray = null;
+                segmentationMaskRenderer.restartCycle(0);
                 return;
             }
+            checkRenderFrames(count);
             if (segmentationTextureArray != null && segmentationTextureArray.volumeDepth < count)
             {
                 segmentationTextureArray.Release();
@@ -159,6 +161,21 @@ namespace Assets.Scripts.io.BOP
             }
 
             segmentationMaskRenderer.targetTextureArray = segmentationTextureArray;
+            segmentationMaskRenderer.restartCycle(count);
+        }
+
+        // One mask per frame: after the defects are added (numRenderFrames + 1 frames) the full mask and one mask per object
+        // must be rendered again, otherwise mask/ and mask_defect/ contain masks of an earlier image.
+        private int maxCheckedObjects = 0;
+        private void checkRenderFrames(int count)
+        {
+            var mainExporter = GetComponentInParent<MainExporter>();
+            if (count <= maxCheckedObjects || mainExporter == null || mainExporter.dataset == null)
+                return;
+            maxCheckedObjects = count;
+            if (mainExporter.dataset.numRenderFrames < count)
+                Debug.LogError($"BOP export: {count} objects need at least {count} render frames (Num Render Frames is {mainExporter.dataset.numRenderFrames}). " +
+                    "Some masks in mask/ and mask_defect/ are from an earlier image.", this);
         }
 
         private DrawSegmentationObjectsCustomPass segmentationMaskRenderer;
