@@ -84,6 +84,7 @@ public class MainExporter : MonoBehaviour
 
         if (!checkDatasetSettings())
         {
+            enabled = false; // no Update with missing settings: play mode only stops at the end of the frame
             UnityEditor.EditorApplication.isPlaying = false;
             Application.Quit();
             return;
@@ -117,7 +118,7 @@ public class MainExporter : MonoBehaviour
             foreach (var exporter in exporters)
                 sceneIterator.NewSceneLoaded += exporter.incrementSceneId;
             sceneIterator.LastSceneEnded += () => { capturing = false; confirmDelete = true; };
-            sceneIterator.LastSceneEnded += () => { endOfDatasetGeneration.Invoke(); };
+            sceneIterator.LastSceneEnded += () => { endOfDatasetGeneration?.Invoke(); };
 
             randomizer.setSceneIterator(sceneIterator);
         }
@@ -332,7 +333,7 @@ public class MainExporter : MonoBehaviour
             }
             if (currentFrame == renderStartFrame)
             {
-                renderStart.Invoke();
+                renderStart?.Invoke();
 
                 Time.timeScale = stopTimeWhenRendering ? 0.0f : 1.0f;
                 mainCamera.enabled = true;
@@ -352,7 +353,7 @@ public class MainExporter : MonoBehaviour
                 runActivePhases(defectPhase, skipFilter: false);
             if (currentFrame == renderEndFrame)
             {
-                renderEnd.Invoke();
+                renderEnd?.Invoke();
                 fileCounter++;
 
             }
@@ -366,7 +367,7 @@ public class MainExporter : MonoBehaviour
             if (isLastImageDone())
             {
                 capturing = false;
-                endOfDatasetGeneration.Invoke();
+                endOfDatasetGeneration?.Invoke();
             }
             currentFrame++;
         }

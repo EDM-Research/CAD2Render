@@ -22,9 +22,9 @@ public abstract class SceneIteratorInterface : MonoBehaviour
     }
 
     public event Action NewSceneLoaded;
-    protected void raiseNewSceneLoaded() { NewSceneLoaded.Invoke(); }
+    protected void raiseNewSceneLoaded() { NewSceneLoaded?.Invoke(); }
     public event Action LastSceneEnded;
-    protected void raiseLastSceneEnded() { LastSceneEnded.Invoke(); }
+    protected void raiseLastSceneEnded() { LastSceneEnded?.Invoke(); }
     
     
     public abstract C2RPose GetPose();
