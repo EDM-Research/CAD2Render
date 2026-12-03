@@ -60,7 +60,7 @@ No code was changed and nothing was run in Unity.
 | M4 | `DrawSegmentationObjectsCustomPass.cs` + `BOPDatasetExporter.cs:325-367` | **[FIXED 2026-12-03]** `mask` / `mask_defect` slices are indexed by `objectId`; `mask_visib` and `scene_gt` by `FindGameObjectsWithTag` order, which Unity does not guarantee. Existing renders show no swaps; ids that are not 0..n-1 would break it. Sort by `objectId`. |
 | M5 | `VisualMaskShader.compute:33-37` | **[FIXED 2026-12-03]** Early return for black colors leaves the previous image's defect masks in that slice. |
 | M6 | `BOPDatasetExporter.cs:356`, most compute dispatches | **[FIXED 2026-12-03]** `size / 8` drops the last rows/columns when a size is not a multiple of 8. Orange peel and the visibility diff already round up. |
-| M7 | `CustomShaderRenderToTexturePass.cs:61` | Depth only draws the Default layer (`layerMask = 1`), segmentation draws all layers. Objects on another layer (e.g. `Prefabs`) have masks but no depth. |
+| M7 | `CustomShaderRenderToTexturePass.cs:61` | **[FIXED 2026-12-03]** Depth only draws the Default layer (`layerMask = 1`), segmentation draws all layers. Objects on another layer (e.g. `Prefabs`) have masks but no depth. |
 | M8 | `MainExporter.cs:276` | `timeScale = 10` without `captureDeltaTime`: physics depends on the real frame rate, so a seed does not reproduce a scene. |
 | M9 | `MainExporter.cs:113-115` | Disabled exporters also get `incrementSceneId`, without a path: error log and stray folders in `../renderings/newDataset/`. |
 | M10 | `MainExporter.cs:101-106` | `renderStart.Invoke()` and `endOfDatasetGeneration.Invoke()` have no null check (no enabled exporter / no GUI). After failed settings, `Update` still runs on a null dataset. |

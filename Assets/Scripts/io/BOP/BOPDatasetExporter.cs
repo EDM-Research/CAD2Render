@@ -240,6 +240,7 @@ namespace Assets.Scripts.io.BOP
                     Debug.LogWarning("Max depth distance for depth renderer is different between exporters. " + DepthRenderer.overrideMaterial.GetFloat("_DepthMaxDistance").ToString() + " is used.");
             }
             DepthRenderer.enabled = true;
+            DepthRenderer.layerCamera = mainCamera; // the depth of what the image shows
             depthTexture = DepthRenderer.targetTexture;
             depthRange = GeometryUtils.convertUnityToMm(DepthRenderer.overrideMaterial.GetFloat("_DepthMaxDistance"));
             if (dataset.exportDepth && dataset.depthMapExt == ImageSaver.Extension.jpg)

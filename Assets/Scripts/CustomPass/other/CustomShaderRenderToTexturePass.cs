@@ -16,6 +16,8 @@ namespace UnityEngine.Rendering.HighDefinition
         public Material overrideMaterial = null;
 
         public RenderTexture targetTexture = null;
+        // Only the layers this camera renders (e.g. not the missing parts). Not set: all layers.
+        public Camera layerCamera = null;
 
         static ShaderTagId[] shaderTags;
         public Color backgroundColor;
@@ -58,7 +60,7 @@ namespace UnityEngine.Rendering.HighDefinition
                 overrideMaterialPassIndex = forwardOnlyPassIndex,
                 sortingCriteria = SortingCriteria.BackToFront,
                 excludeObjectMotionVectors = false,
-                layerMask = 1,
+                layerMask = layerCamera != null ? layerCamera.cullingMask : ~0,
             };
 
             
