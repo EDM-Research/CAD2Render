@@ -95,6 +95,7 @@ public class MissingPartHandler : MaterialRandomizerInterface
                 var previousFalseColor = textures.falseColor;
                 textures.falseColor = ownFalseColor != null ? ownFalseColor : part.AddComponent<FalseColor>();
                 textures.falseColor.objectId = previousFalseColor.objectId;
+                textures.falseColor.exportIndex = previousFalseColor.exportIndex;
                 textures.falseColor.falseColor = previousFalseColor.falseColor;
             }
             textures.falseColor.falseColor.a = FalseColor.DefectAlpha(FalseColor.RegisterDefectType(dataset.name)); // the whole part is the defect

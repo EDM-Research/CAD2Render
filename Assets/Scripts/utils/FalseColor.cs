@@ -14,6 +14,8 @@ public class FalseColor : MonoBehaviour
     public int uvSet { get; set; } = 0; // UV set (0-3) used to sample falseColorTex
     public int objectId  = -1;
     public bool renderOnTop = false;
+    // position of the object in the export list of the current image (the slice of its unoccluded mask), -1: not exported
+    public int exportIndex { get; set; } = -1;
 
     // ---- defect types
     // Defect generators register the name of their defect data asset and get an id (1-63). The id is stored per pixel in
@@ -104,7 +106,7 @@ public class FalseColor : MonoBehaviour
     public void ApplyFalseColorProperties(MaterialPropertyBlock propertyBlock)
     {
         propertyBlock.SetVector("_FalseColor", falseColor);
-        propertyBlock.SetInt("_objectId", objectId);
+        propertyBlock.SetInt("_objectId", exportIndex);
 
         propertyBlock.SetFloat("_renderOnTop", renderOnTop ? 1.0f : 0.0f);
 

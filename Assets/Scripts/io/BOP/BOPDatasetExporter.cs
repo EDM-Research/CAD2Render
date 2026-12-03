@@ -136,8 +136,9 @@ namespace Assets.Scripts.io.BOP
 
         public override void onRenderStart(Camera camera, int fileID)
         {
-            var exportObjects = GameObject.FindGameObjectsWithTag("ExportInstanceInfo");
-            int count = exportObjects.Length;
+            var exportObjects = MainRandomizer.ExportObjects(); // the same order as the export at the end of the render
+            int count = exportObjects.Count;
+            setExportIndices(exportObjects);
 
             if(count > dataset.maxSegmentationObjects || count == 0)
             {
@@ -162,6 +163,32 @@ namespace Assets.Scripts.io.BOP
 
             segmentationMaskRenderer.targetTextureArray = segmentationTextureArray;
             segmentationMaskRenderer.restartCycle(count);
+        }
+
+        // Slice i of the mask array is the i-th export object: give every object its position in the list (false color ids can
+        // have gaps or be missing), and put it in the property blocks that are already set (they are set again with the defects).
+        private static readonly MaterialPropertyBlock exportIndexBlock = new MaterialPropertyBlock();
+        private static void setExportIndices(List<GameObject> exportObjects)
+        {
+            foreach (var falseColor in UnityEngine.Object.FindObjectsByType<FalseColor>(FindObjectsSortMode.None))
+                falseColor.exportIndex = -1;
+            for (int i = 0; i < exportObjects.Count; ++i)
+                foreach (var falseColor in exportObjects[i].GetComponentsInChildren<FalseColor>()) // incl. those of missing parts
+                    falseColor.exportIndex = i;
+
+            foreach (var rend in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                var falseColor = rend.GetComponentInParent<FalseColor>();
+                for (int slot = 0; slot < rend.sharedMaterials.Length; ++slot)
+                {
+                    rend.GetPropertyBlock(exportIndexBlock, slot);
+                    if (exportIndexBlock.HasFloat("_objectId") || exportIndexBlock.HasInt("_objectId"))
+                    {
+                        exportIndexBlock.SetInt("_objectId", falseColor != null ? falseColor.exportIndex : -1);
+                        rend.SetPropertyBlock(exportIndexBlock, slot);
+                    }
+                }
+            }
         }
 
         // One mask per frame: after the defects are added (numRenderFrames + 1 frames) the full mask and one mask per object

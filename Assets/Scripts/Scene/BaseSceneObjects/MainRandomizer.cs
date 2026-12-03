@@ -2,6 +2,7 @@
 
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.Rendering;
@@ -79,7 +80,16 @@ public class MainRandomizer : MonoBehaviour
     {
         //return getVisibleExportObjects();
 
-        return new List<GameObject>(GameObject.FindGameObjectsWithTag("ExportInstanceInfo"));
+        return ExportObjects();
+    }
+
+    // The objects to export, in the order of their false color id: the order Unity finds them in is not defined, every
+    // exporter (and every file of the BOP export) must use the same order. Objects without a false color come last.
+    public static List<GameObject> ExportObjects()
+    {
+        return GameObject.FindGameObjectsWithTag("ExportInstanceInfo")
+            .OrderBy(exportObject => exportObject.TryGetComponent(out FalseColor falseColor) && falseColor.objectId >= 0 ? falseColor.objectId : int.MaxValue)
+            .ToList();
     }
     public List<GameObject> getVisibleExportObjects()
     {
