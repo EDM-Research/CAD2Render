@@ -61,7 +61,7 @@ No code was changed and nothing was run in Unity.
 | M5 | `VisualMaskShader.compute:33-37` | **[FIXED 2026-12-03]** Early return for black colors leaves the previous image's defect masks in that slice. |
 | M6 | `BOPDatasetExporter.cs:356`, most compute dispatches | **[FIXED 2026-12-03]** `size / 8` drops the last rows/columns when a size is not a multiple of 8. Orange peel and the visibility diff already round up. |
 | M7 | `CustomShaderRenderToTexturePass.cs:61` | **[FIXED 2026-12-03]** Depth only draws the Default layer (`layerMask = 1`), segmentation draws all layers. Objects on another layer (e.g. `Prefabs`) have masks but no depth. |
-| M8 | `MainExporter.cs:276` | `timeScale = 10` without `captureDeltaTime`: physics depends on the real frame rate, so a seed does not reproduce a scene. |
+| M8 | `MainExporter.cs:276` | **[FIXED 2026-12-03]** `timeScale = 10` without `captureDeltaTime`: physics depends on the real frame rate, so a seed does not reproduce a scene. |
 | M9 | `MainExporter.cs:113-115` | Disabled exporters also get `incrementSceneId`, without a path: error log and stray folders in `../renderings/newDataset/`. |
 | M10 | `MainExporter.cs:101-106` | `renderStart.Invoke()` and `endOfDatasetGeneration.Invoke()` have no null check (no enabled exporter / no GUI). After failed settings, `Update` still runs on a null dataset. |
 | M11 | `MainExporter.cs:211-214` | With separate updates, resuming at an image where Object is not due gives images without objects until it is. Also, the View randomizers look up `Camera.main` lazily: if the first due image is not the first one, the camera is disabled then and the result is null. |

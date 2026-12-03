@@ -309,6 +309,9 @@ public class MainExporter : MonoBehaviour
                 runActivePhases(defectPhase, skipFilter: true);
 
                 Time.timeScale = 10.0f;
+                // a fixed time per frame instead of the real frame time: always 5 physics steps per frame (0.1 s), so a seed
+                // gives the same scene on every PC (and with time running while rendering, the same motion)
+                Time.captureDeltaTime = 0.01f;
                 mainCamera.enabled = false;
             }
             if (currentFrame == renderStartFrame)
@@ -354,6 +357,7 @@ public class MainExporter : MonoBehaviour
         else if (currentFrame != -1)
         {
             Time.timeScale = 1.0f;
+            Time.captureDeltaTime = 0; // real time again
             mainCamera.enabled = true;
             currentFrame = -1;
         }
