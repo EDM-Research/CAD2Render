@@ -87,7 +87,7 @@ public class DefectCurveGenerationHandler : MaterialRandomizerInterface
         for (int i = 0; i < dataset.nrOfDefects; i++)
         {
             defectCurveGenerationShader.SetInt("randSeed", rng.IntRange(128, Int32.MaxValue));
-            defectCurveGenerationShader.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
+            defectCurveGenerationShader.Dispatch(kernelHandle, (textures.resolution.x + 7) / 8, (textures.resolution.y + 7) / 8, 1);
         }
         //execute shader
 

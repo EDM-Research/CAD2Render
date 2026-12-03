@@ -88,7 +88,7 @@ public class RustGenerationHandler : MaterialRandomizerInterface
         rustmapGenerationShader.SetInt("nrOfOctaves", (int)dataset.nrOfOctaves);
 
         //execute shader
-        rustmapGenerationShader.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
+        rustmapGenerationShader.Dispatch(kernelHandle, (textures.resolution.x + 7) / 8, (textures.resolution.y + 7) / 8, 1);
 
 
     }

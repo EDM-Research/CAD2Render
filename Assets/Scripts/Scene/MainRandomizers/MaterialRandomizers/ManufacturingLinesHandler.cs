@@ -37,7 +37,7 @@ public class ManufacturingLinesHandler : MaterialRandomizerInterface
         LineTextureGenerationShader.SetTexture(kernelHandle, "Result", ColorTexture);
         LineTextureGenerationShader.SetTexture(kernelHandle, "parameterTexture", LineZoneTexture);
 
-        LineTextureGenerationShader.Dispatch(kernelHandle, texSizeX / 8, texSizeY / 8, 1);
+        LineTextureGenerationShader.Dispatch(kernelHandle, (texSizeX + 7) / 8, (texSizeY + 7) / 8, 1);
     }
 
     private void updateLineZoneTexture(int resolutionX, int resolutionY)

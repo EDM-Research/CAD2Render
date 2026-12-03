@@ -45,7 +45,7 @@ public class DentGenerationHandler : MaterialRandomizerInterface
         DentedNormalGenerator.SetFloat("dentSize", dataset.dentSize);
 
         //execute shader
-        DentedNormalGenerator.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
+        DentedNormalGenerator.Dispatch(kernelHandle, (textures.resolution.x + 7) / 8, (textures.resolution.y + 7) / 8, 1);
     }
 
     public override ScriptableObject[] getDataset()

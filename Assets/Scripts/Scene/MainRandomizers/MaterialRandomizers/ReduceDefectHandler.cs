@@ -44,6 +44,6 @@ public class ReduceDefectHandler : MaterialRandomizerInterface
         ReduceDefectShader.SetFloat("reduceRatio", reduceRation);
         ReduceDefectShader.SetInt("randSeed", rng.IntRange(128, Int32.MaxValue));
 
-        ReduceDefectShader.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
+        ReduceDefectShader.Dispatch(kernelHandle, (textures.resolution.x + 7) / 8, (textures.resolution.y + 7) / 8, 1);
     }
 }

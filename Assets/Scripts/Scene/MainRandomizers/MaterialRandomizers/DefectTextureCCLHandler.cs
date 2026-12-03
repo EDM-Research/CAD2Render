@@ -87,11 +87,11 @@ public class DefectTextureCCLHandler : MaterialRandomizerInterface
         var kernel = cclCompute.FindKernel("init");
         cclCompute.SetTexture(kernel, "inTex", textures.get(MaterialTextures.MapTypes.defectMap));
         cclCompute.SetTexture(kernel, "labelTex", labelTex);
-        cclCompute.Dispatch(kernel, width / 8, height / 8, 1);
+        cclCompute.Dispatch(kernel, (width + 7) / 8, (height + 7) / 8, 1);
 
         kernel = cclCompute.FindKernel("columnWiseLabel");
         cclCompute.SetTexture(kernel, "labelTex", labelTex);
-        cclCompute.Dispatch(kernel, width / 8, 1, 1);
+        cclCompute.Dispatch(kernel, (width + 7) / 8, 1, 1);
 
         var itr = Mathf.Log(width, 2);
         var div = 2;
@@ -109,18 +109,18 @@ public class DefectTextureCCLHandler : MaterialRandomizerInterface
         cclCompute.SetTexture(kernel, "labelTex", labelTex);
         cclCompute.SetBuffer(kernel, "labelBuffer", labelAppendBuffer);
         cclCompute.SetBuffer(kernel, "labelFlg", labelFlgBuffer);
-        cclCompute.Dispatch(kernel, width / 8, height / 8, 1);
+        cclCompute.Dispatch(kernel, (width + 7) / 8, (height + 7) / 8, 1);
 
         kernel = cclCompute.FindKernel("setRootLabel");
         cclCompute.SetTexture(kernel, "labelTex", labelTex);
         cclCompute.SetBuffer(kernel, "labelFlg", labelFlgBuffer);
-        cclCompute.Dispatch(kernel, width / 8, height / 8, 1);
+        cclCompute.Dispatch(kernel, (width + 7) / 8, (height + 7) / 8, 1);
 
         labelAppendBuffer.SetCounterValue(0);
         kernel = cclCompute.FindKernel("countLabel");
         cclCompute.SetBuffer(kernel, "labelFlg", labelFlgBuffer);
         cclCompute.SetBuffer(kernel, "labelAppend", labelAppendBuffer);
-        cclCompute.Dispatch(kernel, width / 8, height / 8, 1);
+        cclCompute.Dispatch(kernel, (width + 7) / 8, (height + 7) / 8, 1);
 
         ComputeBuffer.CopyCount(labelAppendBuffer, countBuffer, 0);
         int[] counter = new int[1] { 0 };
@@ -134,7 +134,7 @@ public class DefectTextureCCLHandler : MaterialRandomizerInterface
         cclCompute.SetBuffer(kernel, "labelBuffer", labelAppendBuffer);
         cclCompute.SetTexture(kernel, "labelTex", labelTex);
         cclCompute.SetTexture(kernel, "inTex", textures.get(MaterialTextures.MapTypes.defectMap));
-        cclCompute.Dispatch(kernel, width / 8, height / 8, 1);
+        cclCompute.Dispatch(kernel, (width + 7) / 8, (height + 7) / 8, 1);
         labelledTextures = textures;
 
         return;

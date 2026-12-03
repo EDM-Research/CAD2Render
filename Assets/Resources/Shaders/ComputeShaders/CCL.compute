@@ -75,6 +75,8 @@ uint getRootLabel(uint2 idx)
 [numthreads(8, 8, 1)]
 void init(uint3 id : SV_DispatchThreadID)
 {
+    if (id.x >= texWidth || id.y >= texHeight)
+        return; // outside the texture: the label index would be that of a pixel in the next row
     float4 input = inTex[id.xy];
     uint labelIdx = idx2Label(id.xy);
     labelTex[id.xy] = 0.9 > input.a ? labelIdx : 0;
@@ -83,6 +85,8 @@ void init(uint3 id : SV_DispatchThreadID)
 [numthreads(8, 1, 1)]
 void columnWiseLabel(uint3 id : SV_DispatchThreadID)
 {
+    if (id.x >= texWidth)
+        return;
     uint idx = id.x;
     for (uint i = 1; i < texHeight; i++)
     {
@@ -130,6 +134,8 @@ void mergeLabels(uint3 id : SV_DispatchThreadID)
 [numthreads(8, 8, 1)]
 void clearLabelFlag(uint3 id : SV_DispatchThreadID)
 {
+    if (id.x >= texWidth || id.y >= texHeight)
+        return; // outside the texture: the label index would be that of a pixel in the next row
     uint idx = idx2Label(id.xy) - 1;
     labelFlg[idx] = 0;
     labelBuffer[idx] = -1;
@@ -138,6 +144,8 @@ void clearLabelFlag(uint3 id : SV_DispatchThreadID)
 [numthreads(8, 8, 1)]
 void setRootLabel(uint3 id : SV_DispatchThreadID)
 {
+    if (id.x >= texWidth || id.y >= texHeight)
+        return; // outside the texture: the label index would be that of a pixel in the next row
     uint2 xy = id.xy;
     
     uint label = labelTex[xy];
@@ -153,6 +161,8 @@ void setRootLabel(uint3 id : SV_DispatchThreadID)
 [numthreads(8, 8, 1)]
 void countLabel(uint3 id : SV_DispatchThreadID)
 {
+    if (id.x >= texWidth || id.y >= texHeight)
+        return; // outside the texture: the label index would be that of a pixel in the next row
     uint label = idx2Label(id.xy);
     uint flg = labelFlg[label - 1];
     if (0 < flg)
@@ -162,6 +172,8 @@ void countLabel(uint3 id : SV_DispatchThreadID)
 [numthreads(8, 8, 1)]
 void maskEachLabelSequential(uint3 id : SV_DispatchThreadID)
 {
+    if (id.x >= texWidth || id.y >= texHeight)
+        return; // outside the texture: the label index would be that of a pixel in the next row
     uint label = labelTex[id.xy];
     float4 currentValue = inTex[id.xy];
     

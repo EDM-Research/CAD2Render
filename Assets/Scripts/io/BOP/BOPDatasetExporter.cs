@@ -465,7 +465,7 @@ namespace Assets.Scripts.io.BOP
             SegmentationShader.SetTexture(kernelHandle, "ResultDefect", splitSegmentationDefectTextures);
 
             //split the segmentation textures
-            SegmentationShader.Dispatch(kernelHandle, segmentationTexture.width / 8, segmentationTexture.height / 8, instantiated_models.Count);
+            SegmentationShader.Dispatch(kernelHandle, (segmentationTexture.width + 7) / 8, (segmentationTexture.height + 7) / 8, instantiated_models.Count);
             ColorBuffer.Dispose();//clean disposel of the collor buffer (might want to edit this so the buffer is reused)
 
             imageSaver.SaveArray(splitSegmentationTextures, instantiated_models.Count, getFullPath()+ "mask_visib/" + fileID.ToString("D6"), dataset.outputExt, false, true);

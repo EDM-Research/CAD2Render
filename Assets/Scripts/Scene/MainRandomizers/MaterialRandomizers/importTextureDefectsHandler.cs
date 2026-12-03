@@ -44,7 +44,7 @@ public class importTextureDefectsHandler : MaterialRandomizerInterface
         maskToDefectShader.SetTexture(kernelHandle, "defectInTexture", defectTextures[index]);
         maskToDefectShader.SetFloat("defectTypeAlpha", FalseColor.DefectAlpha(FalseColor.RegisterDefectType(dataset.name)));
 
-        maskToDefectShader.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
+        maskToDefectShader.Dispatch(kernelHandle, (textures.resolution.x + 7) / 8, (textures.resolution.y + 7) / 8, 1);
     }
 
     public override ScriptableObject[] getDataset()

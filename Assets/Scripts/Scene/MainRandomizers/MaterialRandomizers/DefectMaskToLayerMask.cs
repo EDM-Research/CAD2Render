@@ -55,6 +55,6 @@ public class DefectMaskToLayerMask : MaterialRandomizerInterface
 
         DefectToLayerMaskShader.SetInt("layerCount", textures.GetCurrentLinkedInt("_LayerCount"));
 
-        DefectToLayerMaskShader.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
+        DefectToLayerMaskShader.Dispatch(kernelHandle, (textures.resolution.x + 7) / 8, (textures.resolution.y + 7) / 8, 1);
     }
 }

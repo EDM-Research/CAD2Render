@@ -79,7 +79,7 @@ public class TextureResampler
         TextureSynthesizer.SetTexture(kernelHandle, "InputLocation", textures.getResamplelocations());
         TextureSynthesizer.SetTexture(kernelHandle, "Resampled", currentText);
 
-        TextureSynthesizer.Dispatch(kernelHandle, textures.resolution.x / 8, textures.resolution.y / 8, 1);
+        TextureSynthesizer.Dispatch(kernelHandle, (textures.resolution.x + 7) / 8, (textures.resolution.y + 7) / 8, 1);
     }
 
     private void BlendPatchBorders(ref RandomNumberGenerator rng, RenderTexture subjectTexture, RenderTexture locationTexture, int repeatedUpdates = 1)
@@ -100,7 +100,7 @@ public class TextureResampler
         for (int i = 0; i < repeatedUpdates; ++i)
         {
             TextureSynthesizer.SetInt("searchRadius", searchRadii[generation]);
-            TextureSynthesizer.Dispatch(kernelHandle, subjectTexture.width / 8, subjectTexture.height / 8, 1);
+            TextureSynthesizer.Dispatch(kernelHandle, (subjectTexture.width + 7) / 8, (subjectTexture.height + 7) / 8, 1);
             generation++;
         }
     }
@@ -121,6 +121,6 @@ public class TextureResampler
         //int[] OutputResolution = { textures.get(type).width, textures.get(type).height };
         //TextureSynthesizer.SetInts("resolutionOutput", OutputResolution);
 
-        TextureSynthesizer.Dispatch(kernelHandle, currentLinkedTexture.width / 8, currentLinkedTexture.height / 8, 1);
+        TextureSynthesizer.Dispatch(kernelHandle, (currentLinkedTexture.width + 7) / 8, (currentLinkedTexture.height + 7) / 8, 1);
     }
 }
