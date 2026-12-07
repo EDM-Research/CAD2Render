@@ -95,7 +95,7 @@ No code was changed and nothing was run in Unity.
 | M39 | `falseColorShader.shader:65` | **[FIXED 2026-12-07: depth squeezed into a thin layer at the near plane]** `renderOnTop` sets `z = 1`, not `z = w`: not on top in general, and clipped when w < 1. |
 | M40 | `ViewRandomizeHandler.cs` | **[FIXED 2026-12-07: the field is removed]** `viewpointVariatons` is in the data asset but never read: the camera always moves. |
 | M41 | `ColliderSpawnedViewRandomizeHandler.cs:54` | Importing a pose does not use the random numbers, unlike `ViewRandomizeHandler`, so later randomizers differ. *(unused)* |
-| M42 | `ViewTrajectory.cs` | Default phase instead of View, no accumulation reset, hard coded scene positions, no GUI button. *(unused)* |
+| M42 | `ViewTrajectory.cs` | **[FIXED 2026-12-07: poses in a ViewTrajectoryData asset, View phase, accumulation reset, GUI button]** Default phase instead of View, no accumulation reset, hard coded scene positions, no GUI button. *(unused)* |
 | M43 | `ProductionDayIterator.cs:142` | Writes into shared assets; a crash of the editor leaves the last drawn value behind. |
 | M44 | `GitOperator.cs:133` | Entering play mode runs `git add -N .` when there are changes, which edits your git index (the ` A` files in your status). It also includes large untracked files in the diff. |
 | M45 | `GitOperator.cs:85` | `tag --contains` also returns later tags; `--points-at` is meant. |
