@@ -136,10 +136,17 @@ public class ObjectRandomizeHandler : RandomizerInterface
         return null;
 
     }
+    // Destroy only removes the object at the end of the frame: deactivate it first, so the export of the same frame
+    // (numPhysicsFrames = 0, render start in the frame of the new scene) does not find it with FindGameObjectsWithTag
     private void DestroyModels()
     {
         foreach (GameObject model in instantiatedModels)
+        {
+            if (model == null)
+                continue;
+            model.SetActive(false);
             Destroy(model);
+        }
         instantiatedSubModels.Clear();
         instantiatedModels.Clear();
     }
@@ -242,6 +249,7 @@ public class ObjectRandomizeHandler : RandomizerInterface
 
         if (onlyConsumeRNG)
         {
+            clone.SetActive(false); // see DestroyModels
             Destroy(clone);
             return;
         }
