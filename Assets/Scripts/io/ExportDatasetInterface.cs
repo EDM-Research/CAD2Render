@@ -82,6 +82,8 @@ namespace Assets.Scripts.io
         // The dataset in this scene folder continues at fileID: remove everything from that image on and restore the state
         // of the earlier run (e.g. ids).
         public virtual void resume(int fileID) { deleteFiles(existingFiles(fileID)); }
+        // The models that can be exported, known at the start of the dataset (after clear or resume). Override to give them fixed ids.
+        public virtual void registerExportModels(IEnumerable<string> modelNames) { }
 
         protected static void deleteFiles(IEnumerable<string> files)
         {

@@ -102,6 +102,15 @@ public class MainRandomizer : MonoBehaviour
         return filteredList;
     }
 
+    // Names of all models the active randomizers can spawn for export (see RandomizerInterface.getExportModelNames)
+    public IEnumerable<string> getExportModelNames()
+    {
+        return GetComponentsInChildren<RandomizerInterface>()
+            .Where(child => child.isActiveAndEnabled)
+            .SelectMany(child => child.getExportModelNames())
+            .Distinct();
+    }
+
     // Call every active randomizer with this phase (an update type), each decides itself whether it randomizes.
     // The main exporter decides which phases run, in which order.
     public void Randomize(MainRandomizerData.RandomizerTypes phase)

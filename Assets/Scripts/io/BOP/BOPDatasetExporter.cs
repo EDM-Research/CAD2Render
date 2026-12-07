@@ -262,27 +262,58 @@ namespace Assets.Scripts.io.BOP
         }
 
         struct idExportPair { public int id; public bool exported; }
+        // obj_id per model name. Kept over all scene folders of a recording, restored from model_id.json when resuming.
         private static Dictionary<string, idExportPair> obj_name_to_id = new Dictionary<string, idExportPair>();
-        /***
-         * todo make compatible with a combination of bop style naming and random style naming
-         * can contain conflicting id's now.
-        */
+        private static readonly Regex bopModelName = new Regex(@"^obj_(\d{6})$");
+
+        // Fixed ids for all models the randomizers can spawn, so an id does not depend on the (random) order in which the
+        // models first appear: models named like obj_000004 keep their number, the others are numbered in name order after
+        // the highest id in use. Models that already have an id (earlier scene folder, or restored when resuming) keep it.
+        public override void registerExportModels(IEnumerable<string> modelNames)
+        {
+            var newNames = modelNames.Where(name => !string.IsNullOrEmpty(name) && !obj_name_to_id.ContainsKey(name)).Distinct().ToList();
+            foreach (string name in newNames)
+                if (tryGetBopId(name, out int bopId))
+                    assignId(name, bopId);
+
+            int nextId = obj_name_to_id.Values.Select(pair => pair.id).DefaultIfEmpty(0).Max() + 1;
+            foreach (string name in newNames.Where(name => !obj_name_to_id.ContainsKey(name)).OrderBy(name => name, StringComparer.Ordinal))
+                assignId(name, nextId++);
+        }
+
         static private idExportPair getExportIdOfModel(GameObject model)
         {
-
+            // Models that were not registered at the start (registerExportModels), e.g. scene objects that are tagged for
+            // export during the randomization: their id follows the order in which they appear.
             if (obj_name_to_id.ContainsKey(model.name) == false)
             {
-                if (Regex.Match(model.name, @"obj_\d\d\d\d\d\d").Success && model.name.Length == 10)
-                    obj_name_to_id[model.name] = new idExportPair { id = Int32.Parse(model.name.Substring(4)), exported = false };
+                if (tryGetBopId(model.name, out int bopId))
+                    assignId(model.name, bopId);
                 else
                 {
                     int id = 1;
                     while (obj_name_to_id.Values.Any(pair => pair.id == id))
                         ++id;
-                    obj_name_to_id[model.name] = new idExportPair { id = id, exported = false };
+                    assignId(model.name, id);
                 }
             }
             return obj_name_to_id[model.name];
+        }
+
+        // id of a model named in the BOP style (obj_000004 -> 4)
+        static private bool tryGetBopId(string modelName, out int id)
+        {
+            Match match = bopModelName.Match(modelName);
+            id = match.Success ? Int32.Parse(match.Groups[1].Value) : 0;
+            return match.Success;
+        }
+
+        static private void assignId(string modelName, int id)
+        {
+            foreach (var entry in obj_name_to_id)
+                if (entry.Value.id == id && entry.Key != modelName)
+                    Debug.LogWarning($"BOP export: models '{entry.Key}' and '{modelName}' both get obj_id {id}. A model named obj_{id:D6} appeared after another model got that id. Register all models up front or rename them.");
+            obj_name_to_id[modelName] = new idExportPair { id = id, exported = false };
         }
 
         public void exportRenderTexture(int fileID)

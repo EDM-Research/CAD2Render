@@ -23,6 +23,7 @@ public class ObjectRandomizeHandler : RandomizerInterface
 
     private GameObject[] models = new GameObject[0];
     private List<GameObject> submodels = new List<GameObject>();
+    private bool modelsLoaded = false;
 
     private List<GameObject> instantiatedModels = new List<GameObject>();
     private List<GameObject> instantiatedSubModels = new List<GameObject>();
@@ -34,17 +35,7 @@ public class ObjectRandomizeHandler : RandomizerInterface
     {
         randomizerType = MainRandomizerData.RandomizerTypes.Object;
         LinkGui();
-
-        models = MyResourceManager.LoadAll<GameObject>(objectData.modelsPath);
-        if (objectData.seperateSubmodels)
-        {
-            foreach (GameObject model in models)
-                foreach (Transform modelTransform in model.transform)
-                    submodels.Add(modelTransform.gameObject);
-        }
-
-        if (models.Length == 0)
-            Debug.LogWarning("No models found in " + objectData.modelsPath);
+        loadModels();
 
         Collider spawnZoneCollider = GetComponent<Collider>();
         if (spawnZoneCollider)
@@ -61,6 +52,34 @@ public class ObjectRandomizeHandler : RandomizerInterface
             else
                 materialRandomizeHandler = null; // switched off in the scene: not used
         }
+    }
+
+    // Loads the model prefabs once. Also called by getExportModelNames, which can run before Start.
+    private void loadModels()
+    {
+        if (modelsLoaded)
+            return;
+        modelsLoaded = true;
+
+        models = MyResourceManager.LoadAll<GameObject>(objectData.modelsPath);
+        if (objectData.seperateSubmodels)
+        {
+            foreach (GameObject model in models)
+                foreach (Transform modelTransform in model.transform)
+                    submodels.Add(modelTransform.gameObject);
+        }
+
+        if (models.Length == 0)
+            Debug.LogWarning("No models found in " + objectData.modelsPath);
+    }
+
+    // the spawned instances keep the name of their prefab (see SpawnModel), with separate submodels the submodels are exported
+    public override IEnumerable<string> getExportModelNames()
+    {
+        if (objectData == null)
+            return Enumerable.Empty<string>();
+        loadModels();
+        return objectData.seperateSubmodels ? submodels.Select(model => model.name) : models.Select(model => model.name);
     }
 
     // the objects the linked material randomizer works on

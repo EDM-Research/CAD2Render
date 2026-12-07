@@ -28,6 +28,9 @@ public abstract class RandomizerInterface : MonoBehaviour
     public virtual List<GameObject> getExportObjects() { return new List<GameObject>(); }
     // All settings assets this randomizer uses (entries can be null), written to the metadata of the exported dataset
     public virtual ScriptableObject[] getDataset() { return new ScriptableObject[0]; }
+    // Names of the objects this randomizer can spawn for export, known before the first image. Exporters use them to give
+    // every model a fixed id, independent of the order in which the models appear (see BOPDatasetExporter.registerExportModels).
+    public virtual IEnumerable<string> getExportModelNames() { yield break; }
     public bool addRandomizeButton = true;
 
     protected MainRandomizerData.RandomizerTypes randomizerType = MainRandomizerData.RandomizerTypes.Default;

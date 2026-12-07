@@ -199,11 +199,16 @@ public class MainExporter : MonoBehaviour
             confirmDelete = false;
         }
 
+        var modelNames = randomizer.getExportModelNames().ToList();
         foreach (ExportDatasetInterface exporter in exporters)
+        {
             if (fileCounter > 0)
                 exporter.resume(fileCounter);
             else
                 exporter.clear();
+            // after resume: the ids restored from the earlier run stay, only new models get an id
+            exporter.registerExportModels(modelNames);
+        }
         return true;
     }
 
