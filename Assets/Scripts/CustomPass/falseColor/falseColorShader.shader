@@ -62,8 +62,15 @@
                 if (_currentObjectId >= 0 && _objectId != _currentObjectId)
                     o.vertex = float4(2, 2, 2, 1);
 
+                // on top: the depth (z / w) is squeezed into a thin layer at the near plane, in front of everything else.
+                // Setting z alone is not enough: the depth is z / w, and w is the distance to the camera. The own depth is
+                // kept inside the layer, so the on top objects still hide each other (and their own back sides) correctly.
+                // UNITY_NEAR_CLIP_VALUE is the depth of the near plane: 1 with reversed z (DX12), -1 OpenGL, 0 otherwise.
                 if (_renderOnTop > 0 && _currentObjectId < 0)
-                    o.vertex.z = 1;
+                {
+                    const float onTopLayer = 0.001; // only geometry closer than 1.001 * near plane still lies in front
+                    o.vertex.z = o.vertex.w * UNITY_NEAR_CLIP_VALUE * (1 - onTopLayer) + o.vertex.z * onTopLayer;
+                }
                 // objects without a FalseColor component (not exported, _renderOnTop = -1) keep their depth so they still
                 // occlude the exported objects, they are drawn in the background color (_FalseColor default / black)
 

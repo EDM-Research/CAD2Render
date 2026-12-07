@@ -92,7 +92,7 @@ No code was changed and nothing was run in Unity.
 | M36 | `rustMapGenerator.compute:88, 102` | **[Color FIXED 2026-12-02: uses `stepRustValue`, so no color haze while `defectCutoff` > 0.25. The mask map (metallic/smoothness) still uses `easeRustValue` and gets the haze; alpha is still forced to 1]** A zone mask value near 0.9 makes sharpness 0, a 25% rust haze everywhere. Alpha is forced to 1, so transparency is lost (the curve shader keeps it). |
 | M37 | `importTextureDefectsHandler.cs:37-44` | **[FIXED 2026-12-07: switched off with an error]** Empty or unequal texture lists only warn, then throw an index error. *(unused)* |
 | M38 | `UnityConvertFunctions.hlsl:14`, `NormalUnpackShader.compute:16` | **[FIXED 2026-12-01]** OpenGL blue is not `z * 0.5 + 0.5`. `.gbr` reorder does not decode BC5/DXT5nm normals. |
-| M39 | `falseColorShader.shader:65` | `renderOnTop` sets `z = 1`, not `z = w`: not on top in general, and clipped when w < 1. |
+| M39 | `falseColorShader.shader:65` | **[FIXED 2026-12-07: depth squeezed into a thin layer at the near plane]** `renderOnTop` sets `z = 1`, not `z = w`: not on top in general, and clipped when w < 1. |
 | M40 | `ViewRandomizeHandler.cs` | `viewpointVariatons` is in the data asset but never read: the camera always moves. |
 | M41 | `ColliderSpawnedViewRandomizeHandler.cs:54` | Importing a pose does not use the random numbers, unlike `ViewRandomizeHandler`, so later randomizers differ. *(unused)* |
 | M42 | `ViewTrajectory.cs` | Default phase instead of View, no accumulation reset, hard coded scene positions, no GUI button. *(unused)* |
