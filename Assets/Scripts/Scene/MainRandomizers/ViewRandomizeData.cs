@@ -21,8 +21,6 @@ public class ViewRandomizeData : ScriptableObject {
 
 
     [Header("Viewpoint Variations")]
-    [Tooltip("Enable viewpoint variations")]
-    public bool viewpointVariatons = false;
     [Tooltip("Use the scene iterator (e.g. a bop import) to determine the camera pose (use a Camera Parameters Handler for the intrinsics)")]
     [UnityEngine.Serialization.FormerlySerializedAs("importFromBOP")]
     public bool importFromSceneIterator = false;

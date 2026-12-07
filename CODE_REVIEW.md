@@ -93,7 +93,7 @@ No code was changed and nothing was run in Unity.
 | M37 | `importTextureDefectsHandler.cs:37-44` | **[FIXED 2026-12-07: switched off with an error]** Empty or unequal texture lists only warn, then throw an index error. *(unused)* |
 | M38 | `UnityConvertFunctions.hlsl:14`, `NormalUnpackShader.compute:16` | **[FIXED 2026-12-01]** OpenGL blue is not `z * 0.5 + 0.5`. `.gbr` reorder does not decode BC5/DXT5nm normals. |
 | M39 | `falseColorShader.shader:65` | **[FIXED 2026-12-07: depth squeezed into a thin layer at the near plane]** `renderOnTop` sets `z = 1`, not `z = w`: not on top in general, and clipped when w < 1. |
-| M40 | `ViewRandomizeHandler.cs` | `viewpointVariatons` is in the data asset but never read: the camera always moves. |
+| M40 | `ViewRandomizeHandler.cs` | **[FIXED 2026-12-07: the field is removed]** `viewpointVariatons` is in the data asset but never read: the camera always moves. |
 | M41 | `ColliderSpawnedViewRandomizeHandler.cs:54` | Importing a pose does not use the random numbers, unlike `ViewRandomizeHandler`, so later randomizers differ. *(unused)* |
 | M42 | `ViewTrajectory.cs` | Default phase instead of View, no accumulation reset, hard coded scene positions, no GUI button. *(unused)* |
 | M43 | `ProductionDayIterator.cs:142` | Writes into shared assets; a crash of the editor leaves the last drawn value behind. |
@@ -145,7 +145,7 @@ No code was changed and nothing was run in Unity.
 | L33 | `LineTextureGenerator.compute:13` | Walks to the left edge for every pixel: very slow at 4K (GPU timeout risk). |
 | L34 | `DetailmapGenerator.compute:43-48` | Loops over spots with the scratch count; `clamp` results are ignored. |
 | L35 | Pass/class comments | "Create segmentation masks" copied to the LiDAR and depth passes. |
-| L36 | Naming | `Depricated`, `MitusbaExporter`, `viewpointVariatons`, `reduceRation`, `seperateSubmodels`, lower case `importTextureDefectsHandler`, `MaskToDefectShader` vs file `maskToDefectShader`. |
+| L36 | Naming | `Depricated`, `MitusbaExporter`, `reduceRation`, `seperateSubmodels`, lower case `importTextureDefectsHandler`, `MaskToDefectShader` vs file `maskToDefectShader`. |
 | L37 | `GitVersionOnEditor.cs:230` | `.gitignore` is rewritten every run with paths that cannot match from that folder (the root `.gitignore` already covers it). |
 | L38 | `GitOperatorTest.cs` | Empty test. There are no real tests in the project. |
 | L39 | `Tools/Visualizations/*.py` | Hard coded intrinsics and sizes; `shutil` only imported with `export_images`; needs `locToWorld`, which FM no longer writes (C5). |
