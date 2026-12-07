@@ -13,7 +13,13 @@ namespace Assets.Scripts.io.MISC
 {
     class MaterialPropertiesExporter : ExportDatasetInterface
     {
-        private ImageSaver imageSaverMaterials;
+        // Every map is saved at its own size (the materials can have textures of different sizes)
+        private static void savePng(Texture texture, string filename, bool gammaColorSpace)
+        {
+            if (texture == null)
+                return;
+            ImageSaver.Get(texture).Save(texture, filename, ImageSaver.Extension.png, gammaColorSpace);
+        }
         GameObject generator;
 
         public override IEnumerator exportFrame(List<GameObject> instantiated_models, Camera camera, int fileID)
@@ -27,7 +33,6 @@ namespace Assets.Scripts.io.MISC
             {
                 int i = 0;
                 MaterialTextures textures = handler.getTextures(i);
-                if (imageSaverMaterials == null && textures != null) { imageSaverMaterials = new ImageSaver(textures.resolution.x, textures.resolution.y); }
                 while (textures != null)
                 {
                     ++i;
@@ -106,9 +111,9 @@ namespace Assets.Scripts.io.MISC
             {
                 string filename = layerIndex.ToString();
 
-                imageSaverMaterials.Save(textures.GetCurrentLinkedTexture("_BaseColorMap" + layerIndex.ToString()), pathPrefix + "albedo/" + filename, ImageSaver.Extension.png, true);
-                imageSaverMaterials.Save(packNormalToOpenGL(textures.GetCurrentLinkedTexture("_NormalMap" + layerIndex.ToString())), pathPrefix + "normal/" + filename, ImageSaver.Extension.png, false);
-                imageSaverMaterials.Save(textures.GetCurrentLinkedTexture("_MaskMap" + layerIndex.ToString()), pathPrefix + "maskMap/" + filename, ImageSaver.Extension.png, true);
+                savePng(textures.GetCurrentLinkedTexture("_BaseColorMap" + layerIndex.ToString()), pathPrefix + "albedo/" + filename, true);
+                savePng(packNormalToOpenGL(textures.GetCurrentLinkedTexture("_NormalMap" + layerIndex.ToString())), pathPrefix + "normal/" + filename, false);
+                savePng(textures.GetCurrentLinkedTexture("_MaskMap" + layerIndex.ToString()), pathPrefix + "maskMap/" + filename, true);
 
                 materialparameters["_BaseColorMap" + layerIndex.ToString() + "_ST"] = textures.GetCurrentLinkedVector("_BaseColorMap" + layerIndex.ToString() + "_ST");
                 materialparameters["_BaseColor" + layerIndex.ToString()] = textures.GetCurrentLinkedVector("_BaseColor" + layerIndex.ToString());
@@ -117,19 +122,22 @@ namespace Assets.Scripts.io.MISC
 
             }
 
-            imageSaverMaterials.Save(textures.get(MaterialTextures.MapTypes.defectMap), pathPrefix + "defectMask", ImageSaver.Extension.png, true);
-            imageSaverMaterials.Save(textures.get(MaterialTextures.MapTypes.layerMask), pathPrefix + "layerMask", ImageSaver.Extension.png, true);
+            savePng(textures.get(MaterialTextures.MapTypes.defectMap), pathPrefix + "defectMask", true);
+            savePng(textures.get(MaterialTextures.MapTypes.layerMask), pathPrefix + "layerMask", true);
             materialparameters["_LayerMaskMap_ST"] = textures.GetCurrentLinkedVector("_LayerMaskMap_ST");
             System.IO.File.WriteAllText(pathPrefix + "materialProperties.json", materialparameters.ToString());
 
 
         }
+        // The randomized map if there is one, otherwise the texture of the material (like the layered path): a map that was
+        // not randomized is exported too. A material without that texture gives no file.
         private void exportLidShader(MaterialTextures textures, int fileID, int textureCounter)
         {
-            imageSaverMaterials.Save(textures.get(MaterialTextures.MapTypes.colorMap), getFullPath() + "albedo/" + fileID.ToString("D6") + "_" + textureCounter.ToString("D6"), ImageSaver.Extension.png, true);
-            imageSaverMaterials.Save(packNormalToOpenGL(textures.get(MaterialTextures.MapTypes.normalMap)), getFullPath() + "normal/" + fileID.ToString("D6") + "_" + textureCounter.ToString("D6"), ImageSaver.Extension.png, false);
-            imageSaverMaterials.Save(textures.get(MaterialTextures.MapTypes.defectMap), getFullPath() + "defectMask/" + fileID.ToString("D6") + "_" + textureCounter.ToString("D6"), ImageSaver.Extension.png, true);
-            imageSaverMaterials.Save(textures.get(MaterialTextures.MapTypes.maskMap), getFullPath() + "maskMap/" + fileID.ToString("D6") + "_" + textureCounter.ToString("D6"), ImageSaver.Extension.png, true);
+            string filename = fileID.ToString("D6") + "_" + textureCounter.ToString("D6");
+            savePng(textures.GetCurrentLinkedTexture(MaterialTextures.MapTypes.colorMap), getFullPath() + "albedo/" + filename, true);
+            savePng(packNormalToOpenGL(textures.GetCurrentLinkedTexture(MaterialTextures.MapTypes.normalMap)), getFullPath() + "normal/" + filename, false);
+            savePng(textures.GetCurrentLinkedTexture(MaterialTextures.MapTypes.defectMap), getFullPath() + "defectMask/" + filename, true);
+            savePng(textures.GetCurrentLinkedTexture(MaterialTextures.MapTypes.maskMap), getFullPath() + "maskMap/" + filename, true);
         }
         protected override void setupCustomPasses(Camera mainCamera){}
 

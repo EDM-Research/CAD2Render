@@ -128,6 +128,11 @@ public class MainExporter : MonoBehaviour
         }
     }
 
+    private void OnDestroy()
+    {
+        ImageSaver.ReleaseAll(); // the savers are shared by all exporters
+    }
+
     // With split defect rendering both material phases must run for every image (interval 1): materials that are
     // kept from an earlier image still carry its defects (defects are painted into the material textures).
     private void warnSplitDefectRenderingIntervals()
@@ -413,11 +418,32 @@ public class MainExporter : MonoBehaviour
 
     private void setupRenderTextures()
     {
-        renderTexture = new RenderTexture(resolution.x, resolution.y, 24);
+        if (dataset.renderHDR)
+            renderTexture = new RenderTexture(resolution.x, resolution.y, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+        else
+            renderTexture = new RenderTexture(resolution.x, resolution.y, 24); // 8 bit, tonemapped by HDRP
 
         if (mainCamera != null)
         {
             mainCamera.targetTexture = renderTexture;
+            if (dataset.renderHDR)
+                disableTonemapping(mainCamera);
         }
+    }
+
+    // HDR: no tonemapping on the main camera (a frame setting override, only for this play session), otherwise HDRP maps
+    // the image to 0..1 before it reaches the float render target. Exposure is still applied.
+    private static void disableTonemapping(Camera camera)
+    {
+        var cameraData = camera.GetComponent<HDAdditionalCameraData>();
+        if (cameraData == null)
+        {
+            Debug.LogWarning($"Render HDR: camera '{camera.name}' has no HDAdditionalCameraData, tonemapping stays on.");
+            return;
+        }
+        var tonemapping = FrameSettingsField.Tonemapping;
+        cameraData.customRenderingSettings = true;
+        cameraData.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)tonemapping] = true;
+        cameraData.renderingPathCustomFrameSettings.SetEnabled(tonemapping, false);
     }
 }

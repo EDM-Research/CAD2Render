@@ -26,7 +26,7 @@ namespace Assets.Scripts.io.BOP
             yield return base.exportFrame(instantiated_models, camera, fileID);
             fileID += 1;
             if (dataset.exportRender)
-                imageSaver.Save(renderTexture, getFullPath() + "monoColor/" + fileID.ToString("D6"), dataset.outputExt, true, true);
+                imageSaver.SaveLuminance(renderTexture, getFullPath() + "monoColor/" + fileID.ToString("D6"), dataset.outputExt, true);
         }
 
         public override IEnumerator exportFrameWithoutDefects(Camera camera, int fileID)
@@ -36,7 +36,7 @@ namespace Assets.Scripts.io.BOP
             if (dataset.exportRender && dataset.exportRenderWithoutDefects)
             {
                 ensureDir(getFullPath() + "monoColor_without_defects/");
-                imageSaver.Save(renderTexture, getFullPath() + "monoColor_without_defects/" + fileID.ToString("D6"), dataset.outputExt, true, true);
+                imageSaver.SaveLuminance(renderTexture, getFullPath() + "monoColor_without_defects/" + fileID.ToString("D6"), dataset.outputExt, true);
             }
         }
     }

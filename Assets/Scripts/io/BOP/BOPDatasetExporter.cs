@@ -37,7 +37,7 @@ namespace Assets.Scripts.io.BOP
         public override IEnumerator exportFrame(List<GameObject> instantiated_models, Camera camera, int fileID)
         {
             yield return new WaitForEndOfFrame();
-            if(imageSaver == null) { imageSaver = new ImageSaver(renderTexture.width, renderTexture.height); }
+            imageSaver = ImageSaver.Get(renderTexture); // shared saver of this size
             fileID += 1;//bop starts indexing from 1
 
             if (dataset.exportRender)
@@ -293,7 +293,7 @@ namespace Assets.Scripts.io.BOP
         public override IEnumerator exportFrameWithoutDefects(Camera camera, int fileID)
         {
             yield return new WaitForEndOfFrame();
-            if (imageSaver == null) { imageSaver = new ImageSaver(renderTexture.width, renderTexture.height); }
+            imageSaver = ImageSaver.Get(renderTexture);
             fileID += 1;//bop starts indexing from 1
 
             if (dataset.exportRender && dataset.exportRenderWithoutDefects)

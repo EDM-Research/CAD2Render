@@ -35,7 +35,7 @@ namespace Assets.Scripts.io.FM
         public override IEnumerator exportFrame(List<GameObject> instantiated_models, Camera camera, int fileID)
         {
             yield return new WaitForEndOfFrame(); 
-            if (imageSaver == null) { imageSaver = new ImageSaver(camera.targetTexture.width, camera.targetTexture.height); }
+            imageSaver = ImageSaver.Get(camera.targetTexture); // shared saver of this size
 
             if (dataset.exportRender)
                 exportRenderTexture(renderTexture, fileID);

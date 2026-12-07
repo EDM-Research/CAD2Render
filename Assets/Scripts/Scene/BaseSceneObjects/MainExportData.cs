@@ -46,6 +46,9 @@ public class MainExportData : ScriptableObject {
              "Exporters also get the render without defects, e.g. to check which defects are visible. Doubles the render time.")]
     [FormerlySerializedAs("renderWithoutDefects")]
     public bool splitDefectRendering = false;
+    [Tooltip("Render in HDR: a half float render target and no tonemapping, so the images hold the exposed, linear scene values " +
+             "(above 1 in highlights). Only the exr output extension keeps these values: png and jpg clip them at 1.")]
+    public bool renderHDR = false;
 
     [Header("Update intervals")]
     [Tooltip("Update the randomizers on different intervals, counted per image (file counter).")]
