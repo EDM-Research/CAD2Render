@@ -25,15 +25,20 @@ public class importTextureDefectsHandler : MaterialRandomizerInterface
         colorTextures = MyResourceManager.LoadAll<Texture>(dataset.TexturesPath);
         defectTextures = MyResourceManager.LoadAll<Texture>(dataset.DefectTexturesPath);
 
-        if (colorTextures.Length == 0)
-            Debug.LogWarning("No textures found in " + dataset.TexturesPath);
-
-        if (defectTextures.Length == 0 || defectTextures.Length != colorTextures.Length)
-            Debug.LogWarning("Error with defect texture importing (no files or wrong number): " + dataset.TexturesPath);
+        // the textures are paired by index: with an empty folder or unequal counts the index would go out of range,
+        // so the handler is switched off (the material randomizers skip switched off handlers)
+        if (colorTextures.Length == 0 || defectTextures.Length != colorTextures.Length)
+        {
+            Debug.LogError($"importTextureDefectsHandler on {name} switched off: {colorTextures.Length} textures in '{dataset.TexturesPath}', " +
+                           $"{defectTextures.Length} defect textures in '{dataset.DefectTexturesPath}' (needs the same number, at least 1)", this);
+            enabled = false;
+        }
     }
 
     protected override void RandomizeMaterialDefect(MaterialTextures textures, ref RandomNumberGenerator rng)
     {
+        if (colorTextures.Length == 0 || defectTextures.Length != colorTextures.Length)
+            return; // switched on again in the inspector: still nothing to pair
         int index = rng.IntRange(0, colorTextures.Length);
         textures.set(MaterialTextures.MapTypes.colorMap, colorTextures[index], Color.white);
 
