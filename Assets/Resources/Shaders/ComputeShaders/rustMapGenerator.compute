@@ -71,7 +71,9 @@ float2 noiseDerivatives(uint2 co, int2 resolution)
     float nextY = FractalBrownianMotion(nrOfOctaves, maskZoom, xSkew, threadRandSeed, co + int2(0, 1), resolution);
     nextY = nextY * easeFunction(nextY);
     
-    return float2(nextX - prevX, -nextY + prevY);// y needs to be reversed for the normal map
+    // the same sign for x and y: id.y runs along v, which is tangent space +y (Unity normal maps are OpenGL style, like
+    // orange peel and dent). The normal tilts along +gradient: with a positive dentModifier the rust is a pit.
+    return float2(nextX - prevX, nextY - prevY);
 }
 
 
@@ -99,7 +101,7 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     #if changeColor 
         float4 oldColor = ColorMapInOut[id.xy];
         float4 newColor = lerp(colorRust1, colorRust2, saturate(rustAge));
-        ColorMapInOut[id.xy] = float4(lerp(oldColor, newColor, newColor.a * easeRustValue).rgb, 1);
+        ColorMapInOut[id.xy] = float4(lerp(oldColor, newColor, newColor.a * stepRustValue).rgb, 1);
     #endif
     
     // 1 = no defect; 0 = defect
