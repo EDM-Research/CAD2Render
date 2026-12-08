@@ -20,7 +20,8 @@ public class FalseColor : MonoBehaviour
     // ---- defect types
     // Defect generators register the name of their defect data asset and get an id (1-63). The id is stored per pixel in
     // the alpha of the defect map (see DefectAlpha). The BOP defect masks (8 bit) contain 255 - id on defect pixels and 0
-    // elsewhere (both flag bits set, the id in the lower 6 bits), with the id -> name table in defect_types.json.
+    // elsewhere, with the id -> name table in defect_types.json. Bit 7 is set on every defect pixel, bit 6 (the visible flag)
+    // is cleared by the defect visibility check for defects that do not change the render: 191 - id.
     public const int MaxDefectTypeId = 63;
     public const int UnknownDefectTypeId = 0; // defects from a generator that did not register a type (exported as 255)
     public const string UnknownDefectTypeName = "unknown";

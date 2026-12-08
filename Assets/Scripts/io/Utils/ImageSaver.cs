@@ -51,7 +51,7 @@ public class ImageSaver
 
     private RenderTexture arraySlice;
     // single channel images (masks, depth) keep their full precision: an 8 bit intermediate would round
-    // the values to multiples of 1/255 (the defect masks store the defect type id as value / 65535)
+    // the values to multiples of 1/255 (depth); the defect masks are saved with 8 bits (saveSingleChannelTexture8)
     private RenderTexture arraySliceFloat;
     private RenderTexture renderTexSingle16;
     private RenderTexture renderTexSingleFloat;
@@ -62,7 +62,7 @@ public class ImageSaver
     private Texture2D saveTextureFloat;
     private Texture2D saveSingleChannelTexture;
     private Texture2D saveSingleChannelTextureFloat;
-    private Texture2D saveSingleChannelTexture8; // 8 bit single channel png (defect masks: 128 + defect type id)
+    private Texture2D saveSingleChannelTexture8; // 8 bit single channel png (defect masks: 0 = no defect, 255 - defect type id, see FalseColor)
 
     private RenderTexture RenderTexSRGB => renderTarget(ref renderTexSRGB, RenderTextureFormat.Default, RenderTextureReadWrite.sRGB);
     private RenderTexture RenderTexLin => renderTarget(ref renderTexLin, RenderTextureFormat.Default, RenderTextureReadWrite.Linear);

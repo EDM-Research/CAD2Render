@@ -114,7 +114,7 @@ No code was changed and nothing was run in Unity.
 | L2 | `MaterialPropertiesExporter.cs:1`, `LidarCustomPass.cs:10`, `ConvertToLayeredLit.cs:1` | Accidental usings: `RayFire`, `UnityEditor.VersionControl`, `System.Drawing`. The first breaks without the RayFire package. |
 | L3 | `Tools/EDM_dataset_visualizer/venv` | A complete Python venv is committed (hundreds of files). |
 | L4 | `MainExportData.cs:56`, `GeometryUtils.cs` | Tooltip says unity x value = mm; the code does mm x value = unity. |
-| L5 | `ImageSaver.cs:15, 24`, `FalseColor.cs:21` | Three different descriptions of the defect mask encoding (id/65535, 128 + id, 255 - id). The last is current. |
+| L5 | `ImageSaver.cs:15, 24`, `FalseColor.cs:21` | **[FIXED 2026-12-08]** Three different descriptions of the defect mask encoding (id/65535, 128 + id, 255 - id). The last is current. |
 | L6 | `LidarScanExporter` / FM / MaterialProperties vs BOP | File ids start at 0 vs 1, so files of one image have different numbers. |
 | L7 | `MainExporter.cs:22-39` | The baking camera stays enabled and renders a full extra frame to the Game window. |
 | L8 | `MainExporter.cs:113` | The first scene starts at `startFileCounter`, the next at 0. |
