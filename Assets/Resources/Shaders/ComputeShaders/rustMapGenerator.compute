@@ -101,7 +101,7 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     #if changeColor 
         float4 oldColor = ColorMapInOut[id.xy];
         float4 newColor = lerp(colorRust1, colorRust2, saturate(rustAge));
-        ColorMapInOut[id.xy] = float4(lerp(oldColor, newColor, newColor.a * stepRustValue).rgb, 1);
+        ColorMapInOut[id.xy] = float4(lerp(oldColor, newColor, newColor.a * stepRustValue).rgb, oldColor.a); // keep the transparency
     #endif
     
     // 1 = no defect; 0 = defect
@@ -111,9 +111,10 @@ void CSMain (uint3 id : SV_DispatchThreadID)
     DefectMapInOut[id.xy] = defectMapValue;
     
     #if changeMaskMap 
+        // only where the rust is annotated (like the color), so nothing changes outside the defect mask
         float4 oldMask = MaskMapInOut[id.xy];
-        oldMask.r += easeRustValue * metalicnessOffset; //metalicness
-        oldMask.a *= 1 - easeRustValue * 0.4; //reduce smoothness
+        oldMask.r += stepRustValue * metalicnessOffset; //metalicness
+        oldMask.a *= 1 - stepRustValue * 0.4; //reduce smoothness
         MaskMapInOut[id.xy] = saturate(oldMask);
     #endif
     
