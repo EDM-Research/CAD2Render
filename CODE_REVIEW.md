@@ -102,9 +102,9 @@ No code was changed and nothing was run in Unity.
 | M46 | `ConvertMeshesToPrefabs.cs` | Default scale 0 gives an invisible prefab; the instance stays in the scene; only the first mesh gets a collider; "meshcollider not found" is logged when it *is* found; existing prefabs are overwritten. |
 | M47 | `TaggedModelPrefabImporter.cs:141, 363` | Re-import overwrites manual prefab edits. `GetComponent() ?? AddComponent()` and `?.` are unsafe with Unity's fake null. |
 | M48 | `GltfToHDRPLitConverter.cs:560, 663` | JSON is found by material name: with duplicate names all get the settings of the first. |
-| M49 | `Tools/bop/calc_gt_masks.py:148` | `main()` uses undefined variables and too few arguments: always fails. Progress condition `im_id % 99` is inverted. |
-| M50 | `Tools/bop/convertAnnotationsToBOP.py:210, 278-298` | Skipping `profiel` shifts objects against colors. RGBA colors against RGB images fail. `segmentation_tolerance` is unused. Reads `colors.txt` while the FM exporter writes `colors.json`. |
-| M51 | `Tools/EDM_dataset_visualizer/visualize_train.py:19, 111` | Scales models x100 although the exporter writes mm. `imread` gets a color conversion code as flag and shows BGR. Only jpg. |
+| M49 | `Tools/bop/calc_gt_masks.py:148` | **[REMOVED 2026-12-08: Tools folder deleted]** `main()` uses undefined variables and too few arguments: always fails. Progress condition `im_id % 99` is inverted. |
+| M50 | `Tools/bop/convertAnnotationsToBOP.py:210, 278-298` | **[REMOVED 2026-12-08: Tools folder deleted]** Skipping `profiel` shifts objects against colors. RGBA colors against RGB images fail. `segmentation_tolerance` is unused. Reads `colors.txt` while the FM exporter writes `colors.json`. |
+| M51 | `Tools/EDM_dataset_visualizer/visualize_train.py:19, 111` | **[REMOVED 2026-12-08: Tools folder deleted]** Scales models x100 although the exporter writes mm. `imread` gets a color conversion code as flag and shows BGR. Only jpg. |
 
 ## Low: cleanup and inconsistencies
 
@@ -112,7 +112,7 @@ No code was changed and nothing was run in Unity.
 |---|---|---|
 | L1 | 20+ runtime scripts | Unguarded `using UnityEditor` (also `EditorUtility`, `AssetDatabase`): a player build is impossible. Decide editor-only, or guard. |
 | L2 | `MaterialPropertiesExporter.cs:1`, `LidarCustomPass.cs:10`, `ConvertToLayeredLit.cs:1` | Accidental usings: `RayFire`, `UnityEditor.VersionControl`, `System.Drawing`. The first breaks without the RayFire package. |
-| L3 | `Tools/EDM_dataset_visualizer/venv` | A complete Python venv is committed (hundreds of files). |
+| L3 | `Tools/EDM_dataset_visualizer/venv` | **[REMOVED 2026-12-08: Tools folder deleted]** A complete Python venv is committed (hundreds of files). |
 | L4 | `MainExportData.cs:56`, `GeometryUtils.cs` | Tooltip says unity x value = mm; the code does mm x value = unity. |
 | L5 | `ImageSaver.cs:15, 24`, `FalseColor.cs:21` | **[FIXED 2026-12-08]** Three different descriptions of the defect mask encoding (id/65535, 128 + id, 255 - id). The last is current. |
 | L6 | `LidarScanExporter` / FM / MaterialProperties vs BOP | File ids start at 0 vs 1, so files of one image have different numbers. |
@@ -148,8 +148,8 @@ No code was changed and nothing was run in Unity.
 | L36 | Naming | `Depricated`, `MitusbaExporter`, `reduceRation`, `seperateSubmodels`, lower case `importTextureDefectsHandler`, `MaskToDefectShader` vs file `maskToDefectShader`. |
 | L37 | `GitVersionOnEditor.cs:230` | `.gitignore` is rewritten every run with paths that cannot match from that folder (the root `.gitignore` already covers it). |
 | L38 | `GitOperatorTest.cs` | Empty test. There are no real tests in the project. |
-| L39 | `Tools/Visualizations/*.py` | Hard coded intrinsics and sizes; `shutil` only imported with `export_images`; needs `locToWorld`, which FM no longer writes (C5). |
-| L40 | `Tools/blenderScripts/*.py` | OBJ operators were removed in Blender 4; requires Cube/Light/Camera to exist; `is not 0`; loops over objects while splitting them. |
+| L39 | `Tools/Visualizations/*.py` | **[REMOVED 2026-12-08: Tools folder deleted]** Hard coded intrinsics and sizes; `shutil` only imported with `export_images`; needs `locToWorld`, which FM no longer writes (C5). |
+| L40 | `Tools/blenderScripts/*.py` | **[REMOVED 2026-12-08: Tools folder deleted]** OBJ operators were removed in Blender 4; requires Cube/Light/Camera to exist; `is not 0`; loops over objects while splitting them. |
 | L41 | `io/ProductionDayIterator.cs:90-124` | (was C2) **`productionImages.csv` is shifted by one image.** `Next()` assumes it runs right after a randomization, but `endUpdate()` now calls it after the image is saved. Row *n* therefore gets the defect count of image *n-1* (the first row is always 0). `nextImage = imageIndex + 1` is also one too far, so the last image of each day uses the next day's settings (e.g. Monday's). |
 
 ---
@@ -267,10 +267,4 @@ No code was changed and nothing was run in Unity.
 | GitVersionOnEditor | L37 |
 | GitOperatorTest | L38 |
 | Other UnityGitVersion scripts | - |
-| **Tools** | |
-| visualize_train | M51 |
-| convertRealToAnnotations, projectPoints | L39 |
-| blenderScripts (3) | L40 |
-| calc_gt_masks | M49 |
-| calc_gt_masks_original | - |
-| convertAnnotationsToBOP | M50 |
+| **Tools** (folder deleted 2026-12-08) | |
