@@ -21,6 +21,8 @@ public class MaterialRandomizeHandler : RandomizerInterface
     }
     public void Awake()
     {
+        if (!checkSettings())
+            return;
         randomizerType = MainRandomizerData.RandomizerTypes.Material;
         LinkGui();
         linkedMaterialRandomizers = GetComponentsInChildren<MaterialRandomizerInterface>();
@@ -79,7 +81,7 @@ public class MaterialRandomizeHandler : RandomizerInterface
 
             foreach (MaterialRandomizerInterface randomizer in combinedMaterialRandomizers.OrderByDescending(o => o.getPriority()))
             {
-                if (randomizer.isActiveAndEnabled)
+                if (randomizer.isActiveAndEnabled && randomizer.checkSettings())
                 {
                     if (randomizer.gameObject == this.gameObject)
                         randomizer.RandomizeSingleInstance(instance, ref rng);

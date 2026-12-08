@@ -28,6 +28,17 @@ public abstract class RandomizerInterface : MonoBehaviour
     public virtual List<GameObject> getExportObjects() { return new List<GameObject>(); }
     // All settings assets this randomizer uses (entries can be null), written to the metadata of the exported dataset
     public virtual ScriptableObject[] getDataset() { return new ScriptableObject[0]; }
+    // The first settings asset of getDataset is the randomizer's own: without it the randomizer can't run. Then it logs an
+    // error, switches itself off and returns false.
+    public bool checkSettings()
+    {
+        ScriptableObject[] settings = getDataset();
+        if (settings.Length == 0 || settings[0] != null)
+            return true;
+        Debug.LogError($"{GetType().Name} on '{name}': no settings asset is linked, it is switched off.", this);
+        enabled = false;
+        return false;
+    }
     // Names of the objects this randomizer can spawn for export, known before the first image. Exporters use them to give
     // every model a fixed id, independent of the order in which the models appear (see BOPDatasetExporter.registerExportModels).
     public virtual IEnumerable<string> getExportModelNames() { yield break; }
@@ -102,7 +113,8 @@ public abstract class RandomizerInterface : MonoBehaviour
         button.RegisterCallback<ClickEvent>(ev =>
         {
             // the phase of its own type (the material randomizers: new materials and defects)
-            Randomize(ref rng, null, randomizerType);
+            if (checkSettings())
+                Randomize(ref rng, null, randomizerType);
         });
 
         var phaseButtons = guiPhaseButtons();
@@ -126,7 +138,7 @@ public abstract class RandomizerInterface : MonoBehaviour
             phaseButton.text = phaseButtonInfo.text;
             phaseButton.tooltip = phaseButtonInfo.tooltip;
             phaseButton.AddToClassList("randomizerPhaseButton");
-            phaseButton.RegisterCallback<ClickEvent>(ev => Randomize(ref rng, null, phase));
+            phaseButton.RegisterCallback<ClickEvent>(ev => { if (checkSettings()) Randomize(ref rng, null, phase); });
             row.Add(phaseButton);
         }
         buttonList.Add(group);

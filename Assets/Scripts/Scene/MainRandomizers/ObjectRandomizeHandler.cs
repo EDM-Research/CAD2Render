@@ -33,6 +33,8 @@ public class ObjectRandomizeHandler : RandomizerInterface
 
     public void Start()
     {
+        if (!checkSettings())
+            return;
         randomizerType = MainRandomizerData.RandomizerTypes.Object;
         LinkGui();
         loadModels();

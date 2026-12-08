@@ -15,6 +15,8 @@ public abstract class LightSpawnRandomizeHandler : RandomizerInterface
 
     protected virtual void Start()
     {
+        if (!checkSettings())
+            return;
         randomizerType = MainRandomizerData.RandomizerTypes.Light;
         this.LinkGui();
 

@@ -10,6 +10,8 @@ public abstract class MaterialRandomizerInterface : MonoBehaviour
     // randomizer on every material for every renderer of the game object and its children.
     public void RandomizeMaterial(MaterialTextures textures, ref RandomNumberGenerator rng, MainRandomizerData.RandomizerTypes updateType)
     {
+        if (!checkSettings())
+            return;
         if (updateType == MainRandomizerData.RandomizerTypes.MaterialBase)
             RandomizeMaterialBase(textures, ref rng);
         else if (updateType == MainRandomizerData.RandomizerTypes.MaterialDefect)
@@ -34,4 +36,15 @@ public abstract class MaterialRandomizerInterface : MonoBehaviour
     public virtual void RandomizeSingleInstance(GameObject instance, ref RandomNumberGenerator rng) { return; }
     // All settings assets this randomizer uses (entries can be null), written to the metadata of the exported dataset
     public virtual ScriptableObject[] getDataset() { return new ScriptableObject[0]; }
+    // The first settings asset of getDataset is the randomizer's own: without it the randomizer can't run. Then it logs an
+    // error, switches itself off and returns false.
+    public bool checkSettings()
+    {
+        ScriptableObject[] settings = getDataset();
+        if (settings.Length == 0 || settings[0] != null)
+            return true;
+        Debug.LogError($"{GetType().Name} on '{name}': no settings asset is linked, it is switched off.", this);
+        enabled = false;
+        return false;
+    }
 }

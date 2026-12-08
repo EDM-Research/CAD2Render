@@ -17,6 +17,8 @@ public class TextureResamplerHandler : MaterialRandomizerInterface
 
     public void Awake()
     {
+        if (!checkSettings())
+            return;
         texResampler = new TextureResampler(dataset);
     }
 

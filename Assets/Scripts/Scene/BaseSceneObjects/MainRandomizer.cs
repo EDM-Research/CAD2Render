@@ -106,7 +106,7 @@ public class MainRandomizer : MonoBehaviour
     public IEnumerable<string> getExportModelNames()
     {
         return GetComponentsInChildren<RandomizerInterface>()
-            .Where(child => child.isActiveAndEnabled)
+            .Where(child => child.isActiveAndEnabled && child.checkSettings())
             .SelectMany(child => child.getExportModelNames())
             .Distinct();
     }
@@ -116,7 +116,7 @@ public class MainRandomizer : MonoBehaviour
     public void Randomize(MainRandomizerData.RandomizerTypes phase)
     {
         foreach (RandomizerInterface child in this.GetComponentsInChildren<RandomizerInterface>())
-            if (child.isActiveAndEnabled)
+            if (child.isActiveAndEnabled && child.checkSettings())
                 child.Randomize(ref rng, sceneIterator, phase);
     }
 

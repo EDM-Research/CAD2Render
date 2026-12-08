@@ -121,7 +121,7 @@ No code was changed and nothing was run in Unity.
 | L9 | `RandomizerInterface.cs:99-103` | GUI buttons pass a null scene iterator, so import randomizers fall back to random, and can be pressed while recording. |
 | L10 | Clone methods | **[FIXED 2026-12-01]** No `SetDirty` / Undo on the component: the new reference may not be saved. Cloning an empty field throws. |
 | L11 | `ViewRandomizeHandler.cs:52` | `up` keeps its flipped value after `randomYUp` is switched off at runtime. |
-| L12 | `EnvironmentRandomizeHandler.cs`, `LightSpawnRandomizeHandler.cs`, `MaterialModelRandomizeHandler.cs`, others | Missing dataset is checked in some methods, not in others (null reference). |
+| L12 | `EnvironmentRandomizeHandler.cs`, `LightSpawnRandomizeHandler.cs`, `MaterialModelRandomizeHandler.cs`, others | **[FIXED 2026-12-08]** Missing dataset is checked in some methods, not in others (null reference). |
 | L13 | `RustGenerationData.cs:25` | **[FIXED 2026-12-01]** Default 0.009 is below its own range minimum 0.0151. |
 | L14 | Rust/Curve vs orange peel | **[FIXED 2026-12-01]** Detail mask fallback B = 0 vs 1: rust and curve defects hide the detail map. |
 | L15 | Rust/Lines zone textures | Only refreshed when the resolution changes, not when the dataset changes. |

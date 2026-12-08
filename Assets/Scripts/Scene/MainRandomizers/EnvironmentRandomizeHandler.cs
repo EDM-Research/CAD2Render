@@ -17,6 +17,8 @@ public class EnvironmentRandomizeHandler : RandomizerInterface
 
     public void Start()
     {
+        if (!checkSettings())
+            return;
         randomizerType = MainRandomizerData.RandomizerTypes.Light;
         this.LinkGui();
 

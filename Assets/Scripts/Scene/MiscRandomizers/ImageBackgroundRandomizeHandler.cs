@@ -33,6 +33,8 @@ public class ImageBackgroundRandomizeHandler : RandomizerInterface
     private Texture2D[] backgroundTextures = new Texture2D[0];
     public void Start()
     {
+        if (!checkSettings())
+            return;
         randomizerType = MainRandomizerData.RandomizerTypes.Light;
         this.LinkGui();
 

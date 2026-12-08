@@ -19,6 +19,8 @@ public class importTextureDefectsHandler : MaterialRandomizerInterface
 
     public void Awake()
     {
+        if (!checkSettings())
+            return;
         maskToDefectShader = MyResourceManager.loadComputeShader("MaskToDefectShader");
 
 

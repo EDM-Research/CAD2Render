@@ -18,6 +18,8 @@ public class MaterialModelRandomizeHandler : MaterialRandomizerInterface
     private Material[] materials = new Material[0];
     public void Awake()
     {
+        if (!checkSettings())
+            return;
         materials = MyResourceManager.LoadAll<Material>(dataset.materialsPath);
         
         if (materials.Length == 0)

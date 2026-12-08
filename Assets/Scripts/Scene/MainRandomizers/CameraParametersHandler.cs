@@ -30,6 +30,8 @@ public class CameraParametersHandler : RandomizerInterface
 
     public void Start()
     {
+        if (!checkSettings())
+            return;
         randomizerType = MainRandomizerData.RandomizerTypes.View;
         this.LinkGui();
         mainCamera.gateFit = Camera.GateFitMode.None;
